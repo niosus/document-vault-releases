@@ -10,6 +10,9 @@ const STOP_REASON_LABELS = {
   all_pages_scanned: "All pages scanned",
   max_pages_reached: "Max page limit reached",
   rule_matched_early: "Rule matched early",
+  fallback_suggested_category: "Fallback suggested new category",
+  fallback_confirmed_other: 'Fallback confirmed "Other"',
+  category_fallback_error: "Fallback skipped (error)",
   continue_missing_or_low_date: "Date uncertain — checked more",
   continue_low_label_confidence: "Category uncertain — checked more",
   continue_model_requested_more_pages: "Model requested more pages",
@@ -78,17 +81,23 @@ function renderStepsHtml(steps) {
       const decisionText = STOP_REASON_LABELS[decisionKey] || decisionKey.replace(/_/g, " ");
       const durText = formatDurationMs(step.duration_ms);
       const stepThinking = String(step.thinking || "").trim();
+      const isFallback = step.step_type === "category_fallback";
+      const headingLabel = isFallback ? "Category Fallback" : `Pass ${esc(step.step || idx + 1)}`;
+      const pagesMeta = isFallback
+        ? `Thinking: ${esc(step.thinking_mode || "low")} <span class="muted">(${pages.length} page${pages.length === 1 ? "" : "s"})</span>`
+        : `+ ${esc(addedLabel || "Preview")} <span class="muted">(${pages.length} total)</span>`;
       return `
         <div class="trace-step-card">
           <div class="trace-step-head">
-            <span class="trace-step-num">Pass ${esc(step.step || idx + 1)}</span>
-            <span class="trace-step-pages" title="Cumulative context: ${esc(pages.map((p) => `p.${p}`).join(", "))}">+ ${esc(addedLabel || "Preview")} <span class="muted">(${pages.length} total)</span></span>
+            <span class="trace-step-num">${headingLabel}</span>
+            <span class="trace-step-pages" title="Cumulative context: ${esc(pages.map((p) => `p.${p}`).join(", "))}">${pagesMeta}</span>
             ${decisionText ? `<span class="tag tag-subtle">${esc(decisionText)}</span>` : ""}
             ${durText ? `<span class="muted trace-step-dur">${esc(durText)}</span>` : ""}
           </div>
           <div class="trace-step-result">
             ${res.date ? `<span>Date: <strong>${esc(res.date)}</strong>${res.date_source_page ? ` <span class="muted">(p.${esc(res.date_source_page)})</span>` : ""}</span>` : `<span class="muted">No date</span>`}
             ${res.category ? `<span>Category: <strong>${esc(res.category)}</strong></span>` : ""}
+            ${res.suggested_new_category ? `<span>Suggested: <strong>${esc(res.suggested_new_category)}</strong></span>` : ""}
             ${res.title ? `<span>Title: <strong>${esc(res.title)}</strong></span>` : ""}
           </div>
           ${res.date_evidence ? `<div class="trace-evidence-quote">Evidence: “${esc(res.date_evidence)}”</div>` : ""}

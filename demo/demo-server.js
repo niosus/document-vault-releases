@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "0.3.14";
+  const APP_VERSION = "0.3.21";
 
   function sanitizeDemoVersion(raw) {
     const cleaned = String(raw || "").trim().replace(/^v/i, "");
@@ -494,7 +494,7 @@
       .replace(/\\/g, "/")
       .split("/")
       .map((s) => s.replace(/[<>:"|?*\x00-\x1f]/g, " ").trim())
-      .filter((s) => s && !/^(19\d{2}|20\d{2})$/.test(s) && s.toLowerCase() !== "unknown year");
+      .filter((s) => s && !/^(19\d{2}|20\d{2})$/.test(s) && !["unknown year", "undated"].includes(s.toLowerCase()));
     return parts.length ? parts.join("/") : fallback;
   }
 
@@ -510,17 +510,22 @@
   }
 
   function formatPath(settings, dateStr, category, title, ext) {
+    const sep = settings.title_separator || "space";
     const cleanDate = String(dateStr || "").trim() || "Undated";
     const yearMatch = /^((?:19|20)\d{2})/.exec(cleanDate);
-    const year = yearMatch ? yearMatch[1] : "Unknown Year";
+    const year = yearMatch ? yearMatch[1] : "Undated";
     const cleanCatPath = normalizeLabelPath(category, "Other");
-    const flatCat = cleanCatPath.replace(/\//g, " ");
-    const safeTitle = formatTitleToken(title, settings.title_separator || "space");
+    const formattedCatPath = cleanCatPath
+      .split("/")
+      .map((seg) => formatTitleToken(seg, sep))
+      .join("/");
+    const flatCat = formatTitleToken(cleanCatPath.replace(/\//g, " "), sep);
+    const safeTitle = formatTitleToken(title, sep);
     const cleanExt = ext.startsWith(".") ? ext : `.${ext || "pdf"}`;
 
     let folder = String(settings.tree_template || "{year}/{category}")
       .replaceAll("{year}", year)
-      .replaceAll("{category}", cleanCatPath)
+      .replaceAll("{category}", formattedCatPath)
       .replace(/\/+/g, "/")
       .replace(/^\/|\/$/g, "");
 
@@ -542,7 +547,7 @@
     doc.vault_rel_path = rel;
     doc.vault_abs_path = `${db.settings.vault_dir}/${rel}`;
     const yearMatch = /^((?:19|20)\d{2})/.exec(doc.doc_date || "");
-    doc.doc_year = yearMatch ? yearMatch[1] : "Unknown Year";
+    doc.doc_year = yearMatch ? yearMatch[1] : "Undated";
     doc.labels = doc.category.split("/").filter(Boolean);
     if (!doc.labels.length) doc.labels = ["Other"];
     if (!doc.reliability_status) doc.reliability_status = "verified";
@@ -561,7 +566,7 @@
     const suggestedSeen = new Set();
 
     for (const doc of db.docs) {
-      yearsSet.add(doc.doc_year || "Unknown Year");
+      yearsSet.add(doc.doc_year || "Undated");
       const relSt = String(doc.reliability_status || "verified").toLowerCase();
       if (relSt === "check_date" || relSt === "low") needsCheckCount += 1;
       const sug = String(doc.suggested_new_label || "").trim();
@@ -633,19 +638,15 @@
 
   function learnDemoRule(payload, fallbackTarget) {
     if (!payload || typeof payload !== "object") return null;
-    const kws = Array.isArray(payload.match_keywords)
-      ? payload.match_keywords.map((k) => String(k || "").trim()).filter(Boolean)
-      : [];
     const instr = String(payload.instruction || "").trim();
     const target = normalizeLabelPath(payload.target_label || fallbackTarget, "Other");
-    if (!kws.length && !instr) return null;
+    if (!instr) return null;
     if (!db.settings.categories.some((c) => c.toLowerCase() === target.toLowerCase())) {
       db.settings.categories.push(target);
     }
     const rule = {
       id: payload.id || `rule_${Date.now().toString(36)}`,
-      name: payload.name || kws.slice(0, 2).join(", ") || instr.slice(0, 48),
-      match_keywords: kws,
+      name: payload.name || instr.slice(0, 48),
       instruction: instr,
       target_label: target,
       enabled: payload.enabled !== false,
@@ -789,6 +790,13 @@
     return null;
   }
 
+  function getNeedsCheckDocs() {
+    return db.docs.filter((d) => {
+      const s = String(d.reliability_status || "verified").toLowerCase();
+      return s === "check_date" || s === "low";
+    });
+  }
+
   function buildHealth() {
     const selected = db.settings.vlm_model;
     const selectedModelObj = db.models.find((m) => m.name === selected);
@@ -818,6 +826,8 @@
         download: { ...db.downloadState },
       },
       pending_reviews: db.reviewItems.length,
+      needs_check_count: getNeedsCheckDocs().length,
+      legacy_unknown_year_count: 0,
       watcher: buildWatcherSnapshot(),
       license: buildLicenseStatus(),
     };
@@ -1482,9 +1492,9 @@
         doc.category = nextCat;
         if (body.title !== undefined) doc.title = String(body.title || doc.title);
         if (body.clear_suggested_label || catChanged) doc.suggested_new_label = "";
-        doc.reliability_status = doc.doc_date ? "verified" : "check_date";
-        doc.reliability_reasons = doc.doc_date ? ["Verified by user"] : ["No date set — verify"];
-        doc.confidence = doc.doc_date ? 1.0 : 0.5;
+        doc.reliability_status = "verified";
+        doc.reliability_reasons = ["Verified by user"];
+        doc.confidence = 1.0;
         if (body.add_category && doc.category && !db.settings.categories.some((c) => c.toLowerCase() === doc.category.toLowerCase())) {
           db.settings.categories.push(doc.category);
         }
@@ -1499,6 +1509,37 @@
         db.docs.splice(idx, 1);
         return jsonResponse({ deleted: true });
       }
+    }
+
+    if (path === "/api/documents/verify-all" && method === "POST") {
+      const flagged = getNeedsCheckDocs();
+      flagged.forEach((d) => {
+        d.reliability_status = "verified";
+        d.reliability_reasons = ["Verified by user"];
+        d.confidence = 1.0;
+        d.updated_at = new Date().toISOString();
+      });
+      return jsonResponse({
+        verified_count: flagged.length,
+        needs_check_count: 0,
+        pending_reviews: db.reviewItems.length,
+      });
+    }
+
+    const verifyDocMatch = /^\/api\/documents\/(\d+)\/verify$/.exec(path);
+    if (verifyDocMatch && method === "POST") {
+      const docId = Number(verifyDocMatch[1]);
+      const doc = db.docs.find((d) => d.id === docId);
+      if (!doc) return jsonResponse({ detail: "Document not found" }, 404);
+      doc.reliability_status = "verified";
+      doc.reliability_reasons = ["Verified by user"];
+      doc.confidence = 1.0;
+      doc.updated_at = new Date().toISOString();
+      return jsonResponse({
+        document: doc,
+        needs_check_count: getNeedsCheckDocs().length,
+        pending_reviews: db.reviewItems.length,
+      });
     }
 
     if (path === "/api/documents/batch/reclassify" && method === "POST") {
@@ -1794,6 +1835,10 @@
       return jsonResponse({ rules: db.settings.filing_rules });
     }
 
+    if (path === "/api/vault/migrate-unknown-year" && method === "POST") {
+      return jsonResponse({ migrated_count: 0, skipped_count: 0, legacy_unknown_year_count: 0 });
+    }
+
     if (path === "/api/review" && method === "GET") {
       const items = db.reviewItems.map((item) => ({
         ...item,
@@ -1805,7 +1850,15 @@
           ".jpg"
         ),
       }));
-      return jsonResponse({ items, pending_count: items.length });
+      const needsCheckDocs = getNeedsCheckDocs();
+      return jsonResponse({
+        items,
+        pending_count: items.length,
+        needs_check_docs: needsCheckDocs,
+        needs_check_count: needsCheckDocs.length,
+        total_action_count: items.length + needsCheckDocs.length,
+        legacy_unknown_year_count: 0,
+      });
     }
 
     const approveMatch = /^\/api\/review\/(\d+)\/approve$/.exec(path);
@@ -1825,7 +1878,7 @@
         source_mode: item.source_mode,
         source_path: item.source_path,
         doc_date: body.date || item.suggested_date,
-        doc_year: (body.date || item.suggested_date || "").slice(0, 4) || "Unknown Year",
+        doc_year: (body.date || item.suggested_date || "").slice(0, 4) || "Undated",
         category: chosenCat,
         labels: chosenCat.split("/").filter(Boolean),
         title: body.title || item.suggested_title,
@@ -1857,7 +1910,12 @@
         preview_images: doc.preview_images,
         timestamp: new Date().toISOString(),
       });
-      return jsonResponse({ document: doc, pending_count: db.reviewItems.length, ...(learned ? { learned_rule: learned } : {}) });
+      return jsonResponse({
+        document: doc,
+        pending_count: db.reviewItems.length,
+        needs_check_count: getNeedsCheckDocs().length,
+        ...(learned ? { learned_rule: learned } : {}),
+      });
     }
 
     const dismissMatch = /^\/api\/review\/(\d+)\/dismiss$/.exec(path);
@@ -1866,7 +1924,11 @@
       const idx = db.reviewItems.findIndex((i) => i.id === itemId);
       if (idx === -1) return jsonResponse({ detail: "Review item not found" }, 404);
       const item = db.reviewItems.splice(idx, 1)[0];
-      return jsonResponse({ item, pending_count: db.reviewItems.length });
+      return jsonResponse({
+        item,
+        pending_count: db.reviewItems.length,
+        needs_check_count: getNeedsCheckDocs().length,
+      });
     }
 
     if (path === "/api/license" && method === "GET") {

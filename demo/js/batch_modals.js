@@ -11,12 +11,15 @@ import { $, $$, state } from "./state.js";
 import {
   api,
   buildCategoryOptions,
+  collectLearnRulePayload,
   esc,
   extractRuleClue,
   formatLabelDisplay,
   getCategoryTone,
   handleActionError,
   isLicenseRequiredError,
+  renderLearnRuleBoxHtml,
+  syncLearnRulePromptPreview,
   toast,
 } from "./utils.js";
 import { clearDocSelection, loadVaultDocuments } from "./vault_grid.js";
@@ -100,16 +103,6 @@ export function openBatchReclassifyModal(selectedDocs, options = {}) {
               <span class="switch-track"></span>
             </span>
           </label>
-          <label class="reclass-toggle-row">
-            <div>
-              <div class="reclass-toggle-title">Auto-create new labels immediately</div>
-              <div class="reclass-toggle-sub">Off by default: files stay under the best existing label and bundle suggestions for 1-click review</div>
-            </div>
-            <span class="switch-label">
-              <input id="batch-reclass-add-cat" type="checkbox" />
-              <span class="switch-track"></span>
-            </span>
-          </label>
         </div>
       </div>
 
@@ -172,7 +165,6 @@ export function openBatchReclassifyModal(selectedDocs, options = {}) {
       doc_ids: selectedDocs.map((d) => Number(d.id)),
       category_only: mode === "category_only",
       respect_threshold: Boolean($("#batch-reclass-threshold").checked),
-      add_category: Boolean($("#batch-reclass-add-cat").checked),
     };
     if (thinkingVal) payload.thinking_mode = thinkingVal;
     if (detailVal) payload.vision_detail = detailVal;
@@ -272,13 +264,14 @@ export function openBatchMoveModal(selectedDocs) {
         <input id="batch-move-date" type="text" placeholder="Leave blank to keep existing (${esc(datePlaceholder)})" />
       </label>
 
-      <div id="batch-learn-rule-box" class="learn-rule-box hidden">
-        <label class="checkbox-field" style="font-size:12px;">
-          <input id="batch-learn-rule-cb" type="checkbox" />
-          <span id="batch-learn-rule-label">Always file similar documents under this label</span>
-        </label>
-        <input id="batch-learn-rule-kw" class="hidden" type="text" value="${esc(extractRuleClue(selectedDocs[0]?.title, selectedDocs[0]?.original_filename))}" placeholder="Match keywords (comma-separated)" />
-      </div>
+      ${renderLearnRuleBoxHtml({
+        boxId: "batch-learn-rule-box",
+        cbId: "batch-learn-rule-cb",
+        labelId: "batch-learn-rule-label",
+        promptPreviewId: "batch-learn-rule-preview",
+        textareaId: "batch-learn-rule-kw",
+        clueText: extractRuleClue(selectedDocs[0]?.title, selectedDocs[0]?.original_filename, selectedDocs[0]?.reason),
+      })}
 
       <details class="reclass-tuning-details">
         <summary>Per-run AI overrides (optional)</summary>
@@ -327,6 +320,27 @@ export function openBatchMoveModal(selectedDocs) {
   const addRow = $("#batch-add-cat-row");
   const tagPills = $$("#batch-move-tag-cloud .tag-picker-pill");
 
+  function syncBatchLearnPreview() {
+    const val = catSel.value;
+    const isCustom = val === "__custom__";
+    const targetName = isCustom ? ($("#batch-custom-cat")?.value.trim() || "custom label") : val;
+    const learnCb = $("#batch-learn-rule-cb");
+    const learnKw = $("#batch-learn-rule-kw");
+    const learnLbl = $("#batch-learn-rule-label");
+    if (learnLbl && val) {
+      learnLbl.textContent = `Always file similar documents under ${formatLabelDisplay(targetName)}`;
+    }
+    if (learnKw && learnCb) {
+      learnKw.classList.toggle("hidden", !learnCb.checked);
+    }
+    syncLearnRulePromptPreview(
+      $("#batch-learn-rule-preview"),
+      learnKw?.value,
+      targetName,
+      Boolean(val && learnCb?.checked),
+    );
+  }
+
   function syncMoveCatSelection(val) {
     catSel.value = val;
     const isCustom = val === "__custom__";
@@ -334,20 +348,15 @@ export function openBatchMoveModal(selectedDocs) {
     addRow.classList.toggle("hidden", !isCustom);
     tagPills.forEach((pill) => pill.classList.toggle("is-active", pill.dataset.cat === val));
     const learnBox = $("#batch-learn-rule-box");
-    const learnLbl = $("#batch-learn-rule-label");
     const learnCb = $("#batch-learn-rule-cb");
     if (learnBox) learnBox.classList.toggle("hidden", !val);
-    if (learnLbl && val) {
-      learnLbl.textContent = isCustom
-        ? "Always file similar documents under the new label"
-        : `Always file similar documents under ${formatLabelDisplay(val)}`;
-    }
     if (!val && learnCb) learnCb.checked = false;
+    syncBatchLearnPreview();
   }
 
-  $("#batch-learn-rule-cb")?.addEventListener("change", (e) => {
-    $("#batch-learn-rule-kw")?.classList.toggle("hidden", !e.target.checked);
-  });
+  $("#batch-learn-rule-cb")?.addEventListener("change", syncBatchLearnPreview);
+  $("#batch-learn-rule-kw")?.addEventListener("input", syncBatchLearnPreview);
+  $("#batch-custom-cat")?.addEventListener("input", syncBatchLearnPreview);
 
   catSel.addEventListener("change", () => syncMoveCatSelection(catSel.value));
   tagPills.forEach((pill) => {
@@ -385,14 +394,13 @@ export function openBatchMoveModal(selectedDocs) {
       relocate_only: relocateOnly,
     };
     if (targetCat && $("#batch-learn-rule-cb")?.checked) {
-      const kwRaw = ($("#batch-learn-rule-kw")?.value || "").trim();
-      const kws = kwRaw ? kwRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
-      if (kws.length) {
-        batchBody.learn_rule = {
-          target_label: targetCat,
-          match_keywords: kws,
-          instruction: `Documents matching ${kws.join(", ")}`,
-        };
+      const learnPayload = collectLearnRulePayload(
+        $("#batch-learn-rule-cb"),
+        $("#batch-learn-rule-kw"),
+        targetCat,
+      );
+      if (learnPayload) {
+        batchBody.learn_rule = learnPayload;
       }
     }
     try {

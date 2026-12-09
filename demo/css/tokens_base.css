@@ -1,9 +1,6 @@
 :root {
   color-scheme: light;
   --bg: #f4f7fc;
-  --bg-glow-a: rgba(32, 122, 254, 0.085);
-  --bg-glow-b: rgba(79, 70, 229, 0.06);
-  --bg-glow-c: rgba(45, 212, 191, 0.055);
   --surface: #ffffff;
   --surface-alt: #edf2f9;
   --surface-subtle: #f8fafe;
@@ -66,9 +63,6 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #090e1a;
-  --bg-glow-a: rgba(32, 122, 254, 0.13);
-  --bg-glow-b: rgba(58, 40, 153, 0.12);
-  --bg-glow-c: rgba(45, 212, 191, 0.06);
   --surface: #111728;
   --surface-alt: #182138;
   --surface-subtle: #141b2e;
@@ -131,9 +125,6 @@
   :root:not([data-theme]) {
     color-scheme: dark;
     --bg: #090e1a;
-    --bg-glow-a: rgba(32, 122, 254, 0.13);
-    --bg-glow-b: rgba(58, 40, 153, 0.12);
-    --bg-glow-c: rgba(45, 212, 191, 0.06);
     --surface: #111728;
     --surface-alt: #182138;
     --surface-subtle: #141b2e;
@@ -200,15 +191,12 @@
 body {
   margin: 0;
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   font-family: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background:
-    radial-gradient(1050px 380px at 8% -4%, var(--bg-glow-a), transparent 60%),
-    radial-gradient(880px 340px at 92% -6%, var(--bg-glow-b), transparent 56%),
-    radial-gradient(720px 260px at 52% -8%, var(--bg-glow-c), transparent 58%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   line-height: 1.48;
 }

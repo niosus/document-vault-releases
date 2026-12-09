@@ -8,6 +8,7 @@ import {
   esc,
   formatLabelDisplay,
   getCategoryTone,
+  syncLearnRulePromptPreview,
   toast,
 } from "./utils.js";
 
@@ -16,21 +17,17 @@ function openEditRuleModal(rule) {
   if (!modal) return;
   setModalCompact(true);
   $("#modal-title").textContent = "Edit Filing Rule";
-  const kwText = Array.isArray(rule.match_keywords) ? rule.match_keywords.join(", ") : "";
   $("#modal-body").innerHTML = `
     <div class="reclass-modal-body">
       <label class="field">
-        <span>Match Keywords <small class="muted">(comma-separated, optional)</small></span>
-        <input id="edit-rule-keywords-input" type="text" value="${esc(kwText)}" placeholder="e.g. Telekom, Swisscom" />
-      </label>
-      <label class="field">
-        <span>AI Description <small class="muted">(optional)</small></span>
-        <input id="edit-rule-instruction-input" type="text" value="${esc(rule.instruction || "")}" placeholder="e.g. Monthly internet &amp; mobile bills" />
+        <span>AI Condition</span>
+        <textarea id="edit-rule-instruction-input" class="prompt-textarea learn-rule-textarea" rows="3" placeholder="e.g. Monthly internet &amp; mobile bills from Telekom">${esc(rule.instruction || rule.name || "")}</textarea>
       </label>
       <label class="field">
         <span>Target Label</span>
         <select id="edit-rule-target-select">${buildCategoryOptions(rule.target_label || "Other")}</select>
       </label>
+      <div id="edit-rule-prompt-preview" class="learn-rule-prompt-preview"></div>
       <label class="checkbox-field" style="font-size:12.5px;">
         <input id="edit-rule-enabled-cb" type="checkbox" ${rule.enabled !== false ? "checked" : ""} />
         <span>Rule enabled</span>
@@ -41,15 +38,22 @@ function openEditRuleModal(rule) {
       </div>
     </div>
   `;
+  const syncEditPreview = () => syncLearnRulePromptPreview(
+    $("#edit-rule-prompt-preview"),
+    $("#edit-rule-instruction-input")?.value,
+    $("#edit-rule-target-select")?.value || "Other",
+    true,
+  );
+  syncEditPreview();
+  $("#edit-rule-instruction-input")?.addEventListener("input", syncEditPreview);
+  $("#edit-rule-target-select")?.addEventListener("change", syncEditPreview);
   $("#edit-rule-cancel")?.addEventListener("click", () => closeAnimatedModal(modal));
   $("#edit-rule-save")?.addEventListener("click", async () => {
-    const kwRaw = ($("#edit-rule-keywords-input")?.value || "").trim();
     const instr = ($("#edit-rule-instruction-input")?.value || "").trim();
     const target = $("#edit-rule-target-select")?.value || "Other";
     const enabled = Boolean($("#edit-rule-enabled-cb")?.checked);
-    const matchKeywords = kwRaw ? kwRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
-    if (!matchKeywords.length && !instr) {
-      toast("Enter match keywords or an AI description.", true);
+    if (!instr) {
+      toast("Enter an AI description for the rule.", true);
       return;
     }
     const btn = $("#edit-rule-save");
@@ -63,7 +67,6 @@ function openEditRuleModal(rule) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: rule.id,
-          match_keywords: matchKeywords,
           instruction: instr,
           target_label: target,
           enabled,
@@ -105,14 +108,11 @@ export function renderFilingRules(rules) {
   rules.forEach((rule) => {
     const row = document.createElement("div");
     row.className = "filing-rule-row";
-    const kws = Array.isArray(rule.match_keywords) && rule.match_keywords.length
-      ? `<code>${esc(rule.match_keywords.join(", "))}</code>`
-      : "";
-    const instr = rule.instruction ? `<span class="muted">${esc(rule.instruction)}</span>` : "";
+    const descText = String(rule.instruction || rule.name || "").trim();
+    const instr = descText ? `<span class="muted">${esc(descText)}</span>` : "";
     row.innerHTML = `
       <div class="filing-rule-main">
         <input type="checkbox" class="rule-enabled-cb" ${rule.enabled !== false ? "checked" : ""} title="Enable or disable rule" />
-        ${kws}
         ${instr}
         <span class="muted">→</span>
         <span class="tag ${getCategoryTone(rule.target_label)}">${esc(formatLabelDisplay(rule.target_label))}</span>
@@ -138,15 +138,9 @@ export function renderFilingRules(rules) {
       }
     });
     row.querySelector(".rule-delete-btn")?.addEventListener("click", () => {
-      const summaryParts = [];
-      if (Array.isArray(rule.match_keywords) && rule.match_keywords.length) {
-        summaryParts.push(`Keywords: <code>${esc(rule.match_keywords.join(", "))}</code>`);
-      }
-      if (rule.instruction) {
-        summaryParts.push(esc(rule.instruction));
-      }
-      const detailsHtml = summaryParts.length
-        ? `<div class="muted" style="font-size:12px;">${summaryParts.join(" · ")}</div>`
+      const descText = String(rule.instruction || rule.name || "").trim();
+      const detailsHtml = descText
+        ? `<div class="muted" style="font-size:12px;">${esc(descText)}</div>`
         : "";
       openConfirmModal({
         title: "Delete Filing Rule",
@@ -176,6 +170,12 @@ export function renderFilingRules(rules) {
 }
 
 export function initFilingRuleListeners() {
+  const syncAddRulePreview = () => syncLearnRulePromptPreview(
+    $("#rule-add-preview"),
+    $("#rule-instruction-input")?.value,
+    $("#rule-target-select")?.value || state.settings?.categories?.[0] || "Other",
+    true,
+  );
   $("#add-rule-toggle-btn")?.addEventListener("click", () => {
     const form = $("#add-rule-form");
     if (!form) return;
@@ -184,17 +184,18 @@ export function initFilingRuleListeners() {
     if (targetSel) {
       targetSel.innerHTML = buildCategoryOptions(targetSel.value || (state.settings?.categories?.[0] || "Other"));
     }
+    syncAddRulePreview();
   });
+  $("#rule-instruction-input")?.addEventListener("input", syncAddRulePreview);
+  $("#rule-target-select")?.addEventListener("change", syncAddRulePreview);
   $("#rule-cancel-btn")?.addEventListener("click", () => {
     $("#add-rule-form")?.classList.add("hidden");
   });
   $("#rule-save-btn")?.addEventListener("click", async () => {
-    const kwRaw = ($("#rule-keywords-input")?.value || "").trim();
     const instr = ($("#rule-instruction-input")?.value || "").trim();
     const target = $("#rule-target-select")?.value || "Other";
-    const matchKeywords = kwRaw ? kwRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
-    if (!matchKeywords.length && !instr) {
-      toast("Enter match keywords or an AI description.", true);
+    if (!instr) {
+      toast("Enter an AI description for the rule.", true);
       return;
     }
     try {
@@ -202,14 +203,12 @@ export function initFilingRuleListeners() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          match_keywords: matchKeywords,
           instruction: instr,
           target_label: target,
           enabled: true,
         }),
       });
       state.settings.filing_rules = res.rules || [];
-      if ($("#rule-keywords-input")) $("#rule-keywords-input").value = "";
       if ($("#rule-instruction-input")) $("#rule-instruction-input").value = "";
       $("#add-rule-form")?.classList.add("hidden");
       renderFilingRules(state.settings.filing_rules);

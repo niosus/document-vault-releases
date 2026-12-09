@@ -11,11 +11,15 @@ import { switchTab } from "./tabs.js";
 import {
   api,
   buildCategoryOptions,
+  collectLearnRulePayload,
   esc,
   extractRuleClue,
   formatLabelDisplay,
   getPreviewPageNumber,
+  renderLearnRuleBoxHtml,
   renderReliabilityTag,
+  resolveCategoryValue,
+  syncCategoryRuleFields,
   toast,
 } from "./utils.js";
 import { loadVaultDocuments } from "./vault_grid.js";
@@ -27,6 +31,11 @@ export function openDeleteConfirmModal(doc) {
   const modal = $("#doc-modal");
   setModalCompact(true);
   $("#modal-title").textContent = "Confirm Permanent Deletion";
+  const needsVerify = ["check_date", "low"].includes(String(doc.reliability_status || "").toLowerCase());
+  const verifyBtnHtml = needsVerify
+    ? `<button id="modal-verify-btn" type="button" class="btn btn-primary">Confirm &amp; Verify</button>`
+    : "";
+
   $("#modal-body").innerHTML = `
     <div style="display:flex; flex-direction:column; gap:14px;">
       <p style="margin:0;">
@@ -79,6 +88,11 @@ export function openDocModal(doc) {
   const firstImg = currentImgs[0] ? `/api/previews/${encodeURIComponent(currentImgs[0])}` : "";
   const datePlaceholder = state.settings?.date_format || "YYYY-MM-DD";
 
+  const needsVerify = ["check_date", "low"].includes(String(doc.reliability_status || "").toLowerCase());
+  const verifyBtnHtml = needsVerify
+    ? `<button id="modal-verify-btn" type="button" class="btn btn-primary">Confirm &amp; Verify</button>`
+    : "";
+
   $("#modal-body").innerHTML = `
     <div class="doc-card" style="box-shadow:none; border:none; padding:0;">
       <div class="preview-pane">
@@ -130,7 +144,8 @@ export function openDocModal(doc) {
           </label>
           <label class="field">
             <span>Label</span>
-            <select id="modal-cat">${buildCategoryOptions(doc.category)}</select>
+            <select id="modal-cat">${buildCategoryOptions(doc.category, "", { includeCustom: true })}</select>
+            <input id="modal-custom-cat" class="custom-cat-inline hidden" type="text" placeholder="e.g. Personal Correspondence" />
           </label>
           <label class="field">
             <span>Title</span>
@@ -141,20 +156,23 @@ export function openDocModal(doc) {
           <input id="modal-add-cat-cb" type="checkbox" />
           <span id="modal-add-cat-label">Add label to saved Settings</span>
         </label>
-        <div id="modal-learn-rule-box" class="learn-rule-box hidden">
-          <label class="checkbox-field" style="font-size:12px;">
-            <input id="modal-learn-rule-cb" type="checkbox" />
-            <span id="modal-learn-rule-label">Always file similar documents under this label</span>
-          </label>
-          <input id="modal-learn-rule-kw" class="hidden" type="text" value="${esc(extractRuleClue(doc.title, doc.original_filename))}" placeholder="Match keyword or sender (e.g. Telekom)" />
-        </div>
+        ${renderLearnRuleBoxHtml({
+          boxId: "modal-learn-rule-box",
+          cbId: "modal-learn-rule-cb",
+          labelId: "modal-learn-rule-label",
+          promptPreviewId: "modal-learn-rule-preview",
+          textareaId: "modal-learn-rule-kw",
+          clueText: extractRuleClue(doc.title, doc.original_filename, doc.reason),
+          targetLabel: doc.category,
+        })}
         <div class="path-preview-box">
           <span class="muted">Target Path:</span>
           <code id="modal-target-path">${esc(doc.vault_rel_path)}</code>
         </div>
         <div id="modal-trace-container"></div>
         <div class="action-buttons">
-          <button id="modal-save-btn" type="button" class="btn btn-primary">Save &amp; Relocate Copy</button>
+          ${verifyBtnHtml}
+          <button id="modal-save-btn" type="button" class="btn ${needsVerify ? "btn-secondary" : "btn-primary"}">Save &amp; Relocate Copy</button>
           <button id="modal-preview-btn" type="button" class="btn btn-secondary">Preview PDF / Full</button>
           <button id="modal-undo-move-btn" type="button" class="btn btn-secondary btn-undo-move hidden">Undo Move</button>
           <button id="modal-delete-btn" type="button" class="btn btn-ghost-danger">Delete…</button>
@@ -241,7 +259,10 @@ export function openDocModal(doc) {
   const previewFrameEl = modalBodyEl.querySelector(".preview-frame");
   if (previewFrameEl) {
     previewFrameEl.addEventListener("click", () =>
-      openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, { docId: doc.id })
+      openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, {
+        docId: doc.id,
+        onBack: () => openDocModal(doc),
+      })
     );
   }
 
@@ -300,12 +321,13 @@ export function openDocModal(doc) {
     const targetEl = $("#modal-target-path");
     if (!targetEl) return;
     try {
+      const catVal = resolveCategoryValue($("#modal-cat"), $("#modal-custom-cat"), "Other");
       const { rel_path } = await api("/api/intake/preview-path", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           date: $("#modal-date").value,
-          category: $("#modal-cat").value,
+          category: catVal || "Other",
           title: $("#modal-title-input").value,
           filename: doc.vault_rel_path || doc.original_filename || "document.pdf",
         }),
@@ -317,37 +339,23 @@ export function openDocModal(doc) {
   }
 
   function syncModalAddCatRow() {
-    const chosenCat = $("#modal-cat").value;
-    const addRow = $("#modal-add-cat-row");
-    const addCb = $("#modal-add-cat-cb");
-    const isKnownCat = (state.settings?.categories || []).some(
-      (c) => c.toLowerCase() === String(chosenCat).toLowerCase()
-    );
-    if (!isKnownCat && chosenCat) {
-      addRow.classList.remove("hidden");
-      addCb.checked = true;
-      $("#modal-add-cat-label").textContent = `Add "${formatLabelDisplay(chosenCat)}" to saved labels`;
-    } else {
-      addRow.classList.add("hidden");
-      addCb.checked = false;
-    }
-    const learnBox = $("#modal-learn-rule-box");
-    const learnCb = $("#modal-learn-rule-cb");
-    const learnKw = $("#modal-learn-rule-kw");
-    const learnLbl = $("#modal-learn-rule-label");
-    const catChanged = String(chosenCat).toLowerCase() !== String(doc.category || "").toLowerCase();
-    if (learnBox) {
-      learnBox.classList.toggle("hidden", !catChanged && !learnCb?.checked);
-    }
-    if (learnLbl) {
-      learnLbl.textContent = `Always file similar documents under ${formatLabelDisplay(chosenCat)}`;
-    }
-    if (learnKw && learnCb) {
-      learnKw.classList.toggle("hidden", !learnCb.checked);
-    }
+    syncCategoryRuleFields({
+      catSel: $("#modal-cat"),
+      customInp: $("#modal-custom-cat"),
+      baseCategory: doc.category,
+      addRow: $("#modal-add-cat-row"),
+      addCb: $("#modal-add-cat-cb"),
+      addLbl: $("#modal-add-cat-label"),
+      learnBox: $("#modal-learn-rule-box"),
+      learnCb: $("#modal-learn-rule-cb"),
+      learnKw: $("#modal-learn-rule-kw"),
+      learnLbl: $("#modal-learn-rule-label"),
+      previewEl: $("#modal-learn-rule-preview"),
+    });
   }
 
   $("#modal-learn-rule-cb")?.addEventListener("change", syncModalAddCatRow);
+  $("#modal-learn-rule-kw")?.addEventListener("input", syncModalAddCatRow);
 
   $("#modal-apply-sug-btn")?.addEventListener("click", async () => {
     try {
@@ -385,9 +393,9 @@ export function openDocModal(doc) {
     }
   });
 
-  ["#modal-date", "#modal-cat", "#modal-title-input"].forEach((sel) => {
-    $(sel).addEventListener("input", refreshModalTargetPath);
-    $(sel).addEventListener("change", refreshModalAddCatAndPath);
+  ["#modal-date", "#modal-cat", "#modal-custom-cat", "#modal-title-input"].forEach((sel) => {
+    $(sel)?.addEventListener("input", refreshModalAddCatAndPath);
+    $(sel)?.addEventListener("change", refreshModalAddCatAndPath);
   });
 
   function refreshModalAddCatAndPath() {
@@ -403,15 +411,38 @@ export function openDocModal(doc) {
   });
 
   $("#modal-preview-btn").addEventListener("click", () =>
-    openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, { docId: doc.id })
+    openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, {
+      docId: doc.id,
+      onBack: () => openDocModal(doc),
+    })
   );
   $("#modal-delete-btn").addEventListener("click", () => openDeleteConfirmModal(doc));
 
+  $("#modal-verify-btn")?.addEventListener("click", async () => {
+    const btn = $("#modal-verify-btn");
+    btn.disabled = true;
+    try {
+      await api(`/api/documents/${doc.id}/verify`, { method: "POST" });
+      toast(`Verified "${doc.title || doc.original_filename}"`);
+      closeAnimatedModal(modal);
+      refreshHealth();
+      loadVaultDocuments({ reason: "refresh", reconcile: false });
+    } catch (err) {
+      toast(err.message, true);
+      btn.disabled = false;
+    }
+  });
+
   $("#modal-save-btn").addEventListener("click", async () => {
     const btn = $("#modal-save-btn");
+    const chosenCat = resolveCategoryValue($("#modal-cat"), $("#modal-custom-cat"), "");
+    if (!chosenCat) {
+      toast("Please enter a custom label", true);
+      $("#modal-custom-cat")?.focus();
+      return;
+    }
     btn.disabled = true;
     const addCategory = Boolean($("#modal-add-cat-cb")?.checked);
-    const chosenCat = $("#modal-cat").value;
     const patchPayload = {
       date: $("#modal-date").value.trim(),
       category: chosenCat,
@@ -419,14 +450,13 @@ export function openDocModal(doc) {
       add_category: addCategory,
     };
     if ($("#modal-learn-rule-cb")?.checked) {
-      const kwRaw = ($("#modal-learn-rule-kw")?.value || "").trim();
-      const kws = kwRaw ? kwRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
-      if (kws.length) {
-        patchPayload.learn_rule = {
-          target_label: chosenCat,
-          match_keywords: kws,
-          instruction: `Documents matching ${kws.join(", ")}`,
-        };
+      const learnPayload = collectLearnRulePayload(
+        $("#modal-learn-rule-cb"),
+        $("#modal-learn-rule-kw"),
+        chosenCat,
+      );
+      if (learnPayload) {
+        patchPayload.learn_rule = learnPayload;
       }
     }
     try {
@@ -440,6 +470,7 @@ export function openDocModal(doc) {
       }
       toast(patchPayload.learn_rule ? `Updated & learned rule -> ${updated.vault_rel_path}` : `Updated -> ${updated.vault_rel_path}`);
       closeAnimatedModal(modal);
+      refreshHealth();
       loadVaultDocuments();
     } catch (err) {
       toast(err.message, true);
@@ -450,9 +481,18 @@ export function openDocModal(doc) {
   showAnimatedModal(modal);
 }
 
+function dismissDocModal() {
+  const previewBackHook = $("#full-preview-root")?.__onBackClose;
+  if (typeof previewBackHook === "function") {
+    previewBackHook();
+    return;
+  }
+  closeAnimatedModal($("#doc-modal"));
+}
+
 export function initDocModalListeners() {
-  $("#modal-close").addEventListener("click", () => closeAnimatedModal($("#doc-modal")));
-  $("#doc-modal .modal-backdrop").addEventListener("click", () => closeAnimatedModal($("#doc-modal")));
+  $("#modal-close").addEventListener("click", dismissDocModal);
+  $("#doc-modal .modal-backdrop").addEventListener("click", dismissDocModal);
   $("#reasoning-modal-close")?.addEventListener("click", () => closeAnimatedModal($("#reasoning-modal")));
   $("#reasoning-modal .modal-backdrop")?.addEventListener("click", () => closeAnimatedModal($("#reasoning-modal")));
   document.addEventListener("keydown", (e) => {
@@ -469,7 +509,7 @@ export function initDocModalListeners() {
     const modal = $("#doc-modal");
     if (!modal || modal.classList.contains("hidden")) return;
     if (e.key === "Escape") {
-      closeAnimatedModal(modal);
+      dismissDocModal();
       return;
     }
     const tag = (e.target && e.target.tagName ? e.target.tagName : "").toLowerCase();

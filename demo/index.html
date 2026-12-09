@@ -37,7 +37,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=20261208f" />
+  <link rel="stylesheet" href="./styles.css?v=20261209b" />
   <link rel="stylesheet" href="./demo.css" />
 </head>
 <body>
@@ -197,7 +197,6 @@
             <option value="date_asc">Document Date (Oldest)</option>
             <option value="title_asc">Title (A–Z)</option>
           </select>
-          <button id="vault-needs-check-btn" class="btn btn-secondary btn-sm vault-needs-check-btn hidden" type="button" title="Filter documents needing date or label check"></button>
           <button id="vault-sug-filter-chip" class="btn btn-secondary btn-sm vault-sug-filter-chip hidden" type="button" title="Click to clear suggested label filter"></button>
           <button id="refresh-vault-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
         </div>
@@ -252,12 +251,12 @@
       <div class="panel-header">
         <div>
           <h2>Activity &amp; Review</h2>
-          <p class="muted">Pending scans requiring review (low confidence, undated, new category, or duplicate) alongside recent filing and watcher activity. Originals remain untouched until approved.</p>
+          <p class="muted">Handle documents needing your review or verification in Action Needed, and inspect recent filing and watcher activity below.</p>
         </div>
         <button id="refresh-review-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
       </div>
 
-      <div id="review-list" class="card-stack"></div>
+      <section id="action-needed-section" class="action-needed-box is-all-clear" aria-label="Action needed"></section>
 
       <section class="activity-box">
         <div class="activity-header">
@@ -266,11 +265,6 @@
             <span id="activity-count-chip" class="muted-chip">0</span>
           </div>
           <div class="activity-controls">
-            <div id="activity-filter-pills" class="segmented-pills" role="group" aria-label="Filter activity">
-              <button type="button" class="seg-pill active" data-filter="all">All</button>
-              <button type="button" class="seg-pill" data-filter="filed">Filed</button>
-              <button type="button" class="seg-pill" data-filter="attention">Review &amp; System</button>
-            </div>
             <span id="last-scan-label" class="muted"></span>
           </div>
         </div>
@@ -338,6 +332,11 @@
 
           <div class="vault-actions-row">
             <button id="switch-vault-btn" class="btn btn-secondary btn-sm" type="button">Switch / Connect Vault…</button>
+          </div>
+
+          <div id="settings-legacy-undated-row" class="legacy-undated-notice hidden">
+            <span id="settings-legacy-undated-text">Legacy “Unknown Year” folders detected.</span>
+            <button id="migrate-unknown-year-btn" class="btn btn-secondary btn-xs" type="button">Migrate to Undated</button>
           </div>
 
           <div class="prompt-advanced-wrap">
@@ -451,8 +450,7 @@
           <label class="field">
             <span>New Category Suggestions</span>
             <select id="set-category-suggestion-mode">
-              <option value="inspect">Batch &amp; Inspect — Suggest groups for approval (Recommended)</option>
-              <option value="auto">Auto-Create &amp; Organize — Create category and triage existing docs</option>
+              <option value="inspect">Suggest &amp; Review — Suggest new categories for manual approval (Recommended)</option>
               <option value="off">Strict Existing Only — Never suggest new categories</option>
             </select>
           </label>
@@ -555,18 +553,15 @@
             <div id="add-rule-form" class="add-rule-form hidden">
               <div class="add-rule-grid">
                 <label class="field">
-                  <span>Match Keywords <small class="muted">(optional)</small></span>
-                  <input id="rule-keywords-input" type="text" placeholder="e.g. Telekom, Swisscom" />
-                </label>
-                <label class="field">
-                  <span>AI Description <small class="muted">(optional)</small></span>
-                  <input id="rule-instruction-input" type="text" placeholder="e.g. Monthly internet &amp; mobile bills" />
+                  <span>AI Condition</span>
+                  <textarea id="rule-instruction-input" class="prompt-textarea learn-rule-textarea" rows="3" placeholder="e.g. Monthly internet &amp; mobile bills from Telekom"></textarea>
                 </label>
                 <label class="field">
                   <span>Target Label</span>
                   <select id="rule-target-select"></select>
                 </label>
               </div>
+              <div id="rule-add-preview" class="learn-rule-prompt-preview"></div>
               <div class="add-rule-actions">
                 <button id="rule-save-btn" class="btn btn-primary btn-xs" type="button">Save Rule</button>
                 <button id="rule-cancel-btn" class="btn btn-secondary btn-xs" type="button">Cancel</button>
@@ -700,6 +695,17 @@
     </section>
     </div>
   </main>
+
+  <footer id="app-footer" class="app-footer">
+    <span class="swiss-badge" title="Engineered in Switzerland">
+      <svg class="swiss-flag-icon" viewBox="0 0 32 32" width="12" height="12" aria-hidden="true">
+        <rect width="32" height="32" rx="6" fill="#D52B1E" />
+        <rect x="6" y="13" width="20" height="6" fill="#FFFFFF" />
+        <rect x="13" y="6" width="6" height="20" fill="#FFFFFF" />
+      </svg>
+      <span>Engineered in Switzerland</span>
+    </span>
+  </footer>
 
   <!-- Initial Setup / Welcome Wizard / Connect Vault Modal -->
   <div id="setup-modal" class="modal modal-setup hidden" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
@@ -973,6 +979,6 @@
 
   <div id="toast-container" class="toast-container"></div>
   <script src="./demo-server.js"></script>
-  <script type="module" src="./js/main.js?v=20261208f"></script>
+  <script type="module" src="./js/main.js?v=20261209b"></script>
 </body>
 </html>

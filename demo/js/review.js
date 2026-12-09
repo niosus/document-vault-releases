@@ -1,316 +1,194 @@
-/** Review queue cards, incremental DOM reconciliation, and review approval/dismissal. */
+/** Action Needed overview section, legacy folder migration helper, and unified stepper launcher. */
 
-import { renderClassificationTracePanel } from "./classification_trace.js";
+import { openActionStepper } from "./action_stepper.js";
+import { openConfirmModal } from "./modals.js";
 import { loadSettings } from "./settings.js";
 import { $, state } from "./state.js";
-import { navigateToVaultDocument, switchTab } from "./tabs.js";
 import {
   REASON_LABELS,
   api,
-  bindPreviewSwitcher,
-  buildCategoryOptions,
   esc,
-  extractRuleClue,
   formatLabelDisplay,
-  getConfidenceThresholdPct,
-  getPreviewPageNumber,
-  handleActionError,
-  removeCardSmoothly,
+  getCategoryTone,
+  renderReliabilityTag,
+  syncLegacyMigrationRows,
   toast,
-  updateLivePathPreview,
 } from "./utils.js";
-import { openFullFilePreview } from "./viewer.js";
+import { loadVaultDocuments } from "./vault_grid.js";
 import { refreshHealth, updateReviewBadge } from "./vlm.js";
 import { renderWatcherTopbar } from "./watcher.js";
 
-function renderReviewCard(item) {
-  const card = document.createElement("article");
-  card.className = "doc-card";
-  card.dataset.reviewId = String(item.id);
+function getCombinedActionItems() {
+  const reviews = (state.reviewItems || []).map((item) => ({ kind: "review", data: item }));
+  const verifies = (state.needsCheckDocs || []).map((doc) => ({ kind: "verify", data: doc }));
+  return [...reviews, ...verifies];
+}
 
-  const imgs = item.preview_images || [];
-  const firstImg = imgs[0] ? `/api/previews/${encodeURIComponent(imgs[0])}` : "";
-  const fullFileUrl = `/api/review/${encodeURIComponent(item.id)}/file`;
-  const pct = Math.round((item.confidence || 0) * 100);
-  const thresholdPct = getConfidenceThresholdPct();
-  const reasonBadges = (item.review_reasons || [])
-    .map((r) => `<span class="tag ${r === "duplicate_hash" || r === "model_error" || r === "ollama_error" ? "tag-danger" : "tag-warn"}">${esc(REASON_LABELS[r] || r)}</span>`)
-    .join("");
+export async function runLegacyUnknownYearMigration(triggerBtn = null) {
+  if (triggerBtn) triggerBtn.disabled = true;
+  try {
+    const res = await api("/api/vault/migrate-unknown-year", { method: "POST" });
+    const migrated = Number(res.migrated_count || 0);
+    toast(
+      migrated > 0
+        ? `Moved ${migrated} document${migrated === 1 ? "" : "s"} into “Undated” folders`
+        : "No legacy “Unknown Year” folders needed migration"
+    );
+    state.legacyUnknownYearCount = Number(res.legacy_unknown_year_count || 0);
+    syncLegacyMigrationRows(state.legacyUnknownYearCount);
+    await Promise.all([
+      loadSettings(),
+      refreshHealth(),
+      loadReviewQueue({ skipTopbar: true }),
+      loadVaultDocuments({ reason: "refresh", reconcile: false }),
+    ]);
+  } catch (err) {
+    toast(err?.message || "Migration failed", true);
+  } finally {
+    if (triggerBtn && triggerBtn.isConnected) triggerBtn.disabled = false;
+  }
+}
 
-  const dupHtml = item.duplicate_document
-    ? `<div class="banner-warn banner-warn-row">
-         <div>
-           <strong>Exact duplicate detected (SHA-256 match):</strong> Already filed at
-           <code>${esc(item.duplicate_document.vault_rel_path)}</code>. Saving will keep both copies safely with a suffix; nothing will be deleted.
-         </div>
-         <button type="button" class="btn btn-secondary btn-xs btn-dup-vault">View in Vault →</button>
-       </div>`
-    : "";
-
-  const newCatBtn = item.suggested_new_category
-    ? `<label class="checkbox-field" style="font-size:12px;">
-         <input type="checkbox" class="inp-add-cat" checked />
-         <span>Add "${esc(item.suggested_new_category)}" to saved categories if selected</span>
-       </label>`
-    : `<input type="checkbox" class="inp-add-cat hidden" />`;
-
-  const actionHtml = `<button type="button" class="btn btn-primary btn-approve-review">Approve &amp; File</button>
-       <button type="button" class="btn btn-ghost-danger btn-dismiss-review">Dismiss (Keep Original)</button>`;
-
-  const datePlaceholder = state.settings?.date_format || "YYYY-MM-DD";
-
-  const learnClueDefault = extractRuleClue(item.suggested_title, item.original_filename);
-  const learnRuleHtml = `
-    <div class="learn-rule-box hidden" style="margin-top:6px;">
-      <label class="checkbox-field" style="font-size:12px;">
-        <input type="checkbox" class="inp-learn-rule" />
-        <span class="inp-learn-rule-label">Always file similar documents under this label</span>
-      </label>
-      <input type="text" class="inp-learn-keywords hidden" value="${esc(learnClueDefault)}" placeholder="Matching keyword or sender (e.g. Telekom)" />
-    </div>`;
-
-  card.innerHTML = `
-    <div class="preview-pane">
-      <div class="preview-frame" title="Click to preview full document">
-        ${firstImg ? `<img class="preview-img" src="${firstImg}" alt="Document preview" />` : `<span class="muted">No preview</span>`}
-      </div>
-      <div class="page-switcher">
-        ${
-          imgs.length > 1
-            ? imgs.map((imgName, i) => `<button type="button" class="btn btn-sm btn-secondary page-btn ${i === 0 ? "btn-primary" : ""}" data-idx="${i}">Page ${getPreviewPageNumber(imgName, i)}</button>`).join("")
-            : ""
-        }
-        <button type="button" class="btn btn-sm btn-secondary btn-preview-full">Preview PDF / Full</button>
-      </div>
-    </div>
-
-    <div class="doc-meta-pane">
-      <div class="doc-card-header">
-        <div class="doc-filename">${esc(item.original_filename)}</div>
-        <div class="tag-row">
-          <span class="tag ${pct >= thresholdPct ? "tag-ok" : "tag-warn"}">${pct >= thresholdPct ? "Verified" : "Needs Check"}</span>
-          ${reasonBadges}
-        </div>
-      </div>
-
-      <div class="review-trace-slot"></div>
-      ${dupHtml}
-
-      <div class="form-grid-3">
-        <label class="field">
-          <span>Document Date</span>
-          <input type="text" class="inp-date" value="${esc(item.suggested_date || "")}" placeholder="${esc(datePlaceholder)}" />
-        </label>
-        <label class="field">
-          <span>Label</span>
-          <select class="inp-cat">
-            ${buildCategoryOptions(item.suggested_category, item.suggested_new_category)}
-          </select>
-        </label>
-        <label class="field">
-          <span>Title</span>
-          <input type="text" class="inp-title" value="${esc(item.suggested_title || "")}" placeholder="Document title" />
-        </label>
-      </div>
-
-      ${newCatBtn}
-      ${learnRuleHtml}
-
-      <div class="path-preview-box">
-        <span class="muted">Target Vault Path:</span>
-        <code class="live-path-code">${esc(item.preview_rel_path || "")}</code>
-      </div>
-
-      <div class="card-actions">
-        <span class="save-status muted"></span>
-        <div class="action-buttons">${actionHtml}</div>
-      </div>
+function renderLegacyNoticeHtml(legacyCount) {
+  if (!legacyCount || legacyCount <= 0) return "";
+  return `
+    <div class="legacy-undated-notice">
+      <span>${legacyCount} document${legacyCount === 1 ? "" : "s"} in legacy <code>Unknown Year</code> folders can be moved to <code>Undated</code>.</span>
+      <button id="action-migrate-unknown-btn" type="button" class="btn btn-secondary btn-xs">Migrate to Undated</button>
     </div>
   `;
-
-  const traceSlot = card.querySelector(".review-trace-slot");
-  if (traceSlot) {
-    const tracePanel = renderClassificationTracePanel(item, {
-      isReview: true,
-      onJumpToPage: imgs.length
-        ? (pageNum) => {
-            const matchIdx = imgs.findIndex((fn, i) => getPreviewPageNumber(fn, i) === Number(pageNum));
-            if (matchIdx >= 0) {
-              const imgEl = card.querySelector(".preview-img");
-              if (imgEl) imgEl.src = `/api/previews/${encodeURIComponent(imgs[matchIdx])}`;
-              card.querySelectorAll(".page-btn").forEach((b) => {
-                b.classList.toggle("btn-primary", Number(b.dataset.idx) === matchIdx);
-              });
-            }
-          }
-        : null,
-      onOpenSettings: () => switchTab("settings"),
-    });
-    if (tracePanel) traceSlot.appendChild(tracePanel);
-  }
-
-  if (imgs.length > 1) bindPreviewSwitcher(card, imgs);
-  card.querySelector(".preview-frame").addEventListener("click", () =>
-    openFullFilePreview(fullFileUrl, item.original_filename, item.original_filename)
-  );
-  card.querySelector(".btn-preview-full").addEventListener("click", () =>
-    openFullFilePreview(fullFileUrl, item.original_filename, item.original_filename)
-  );
-
-  const catSelEl = card.querySelector(".inp-cat");
-  const learnBoxEl = card.querySelector(".learn-rule-box");
-  const learnCbEl = card.querySelector(".inp-learn-rule");
-  const learnKwEl = card.querySelector(".inp-learn-keywords");
-  const learnLblEl = card.querySelector(".inp-learn-rule-label");
-  const origSuggestedCat = String(item.suggested_category || "");
-
-  const syncReviewLearnRule = () => {
-    const nextCat = catSelEl.value;
-    const changed = nextCat.toLowerCase() !== origSuggestedCat.toLowerCase();
-    learnBoxEl.classList.toggle("hidden", !changed && !learnCbEl.checked);
-    if (learnLblEl) {
-      learnLblEl.textContent = `Always file similar documents under ${formatLabelDisplay(nextCat)}`;
-    }
-    learnKwEl.classList.toggle("hidden", !learnCbEl.checked);
-  };
-  catSelEl.addEventListener("change", syncReviewLearnRule);
-  learnCbEl.addEventListener("change", syncReviewLearnRule);
-
-  ["inp-date", "inp-cat", "inp-title"].forEach((cls) => {
-    card.querySelector(`.${cls}`).addEventListener("input", () => updateLivePathPreview(card, item.original_filename));
-    card.querySelector(`.${cls}`).addEventListener("change", () => updateLivePathPreview(card, item.original_filename));
-  });
-
-  const dupBtn = card.querySelector(".btn-dup-vault");
-  if (dupBtn && item.duplicate_document) {
-    dupBtn.addEventListener("click", () =>
-      navigateToVaultDocument({
-        documentId: item.duplicate_document.id,
-        category: item.duplicate_document.category,
-        vaultRelPath: item.duplicate_document.vault_rel_path,
-      })
-    );
-  }
-
-  const approveBtn = card.querySelector(".btn-approve-review");
-  const dismissBtn = card.querySelector(".btn-dismiss-review");
-
-  approveBtn.addEventListener("click", async () => {
-    approveBtn.disabled = true;
-    dismissBtn.disabled = true;
-    try {
-      const chosenCat = card.querySelector(".inp-cat").value;
-      const bodyPayload = {
-        date: card.querySelector(".inp-date").value.trim(),
-        category: chosenCat,
-        title: card.querySelector(".inp-title").value.trim(),
-        add_category: Boolean(card.querySelector(".inp-add-cat")?.checked),
-      };
-      if (learnCbEl.checked) {
-        const kwRaw = learnKwEl.value.trim();
-        const kws = kwRaw ? kwRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
-        if (kws.length) {
-          bodyPayload.learn_rule = {
-            target_label: chosenCat,
-            match_keywords: kws,
-            instruction: `Documents matching ${kws.join(", ")}`,
-          };
-        }
-      }
-      const res = await api(`/api/review/${item.id}/approve`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(bodyPayload),
-      });
-      state.reviewItems = state.reviewItems.filter((r) => Number(r.id) !== Number(item.id));
-      state.lastPendingReviews = Number(res.pending_count || 0);
-      updateReviewBadge(res.pending_count);
-      toast(res.learned_rule ? `Filed & learned rule -> ${res.document.vault_rel_path}` : `Filed -> ${res.document.vault_rel_path}`);
-      removeCardSmoothly(card, () => {
-        if (!$("#review-list").children.length) renderEmptyReview();
-      });
-      await loadSettings();
-      refreshHealth();
-    } catch (err) {
-      handleActionError(err);
-      approveBtn.disabled = false;
-      dismissBtn.disabled = false;
-    }
-  });
-
-  dismissBtn.addEventListener("click", async () => {
-    approveBtn.disabled = true;
-    dismissBtn.disabled = true;
-    try {
-      const res = await api(`/api/review/${item.id}/dismiss`, { method: "POST" });
-      state.reviewItems = state.reviewItems.filter((r) => Number(r.id) !== Number(item.id));
-      state.lastPendingReviews = Number(res.pending_count || 0);
-      updateReviewBadge(res.pending_count);
-      toast("Dismissed from queue (original kept untouched)");
-      removeCardSmoothly(card, () => {
-        if (!$("#review-list").children.length) renderEmptyReview();
-      });
-      refreshHealth();
-    } catch (err) {
-      toast(err.message, true);
-      approveBtn.disabled = false;
-      dismissBtn.disabled = false;
-    }
-  });
-
-  return card;
 }
 
-// ── Activity & Review Tab ─────────────────────────────────────────────────
-function renderEmptyReview() {
-  $("#review-list").innerHTML = `
-    <div class="empty-state empty-state-nice">
-      <div class="empty-state-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
+function renderActionNeededSection() {
+  const section = $("#action-needed-section");
+  if (!section) return;
+
+  const combined = getCombinedActionItems();
+  const reviewCount = (state.reviewItems || []).length;
+  const verifyCount = (state.needsCheckDocs || []).length;
+  const totalCount = combined.length;
+  const legacyCount = Math.max(0, Number(state.legacyUnknownYearCount || 0));
+
+  section.classList.toggle("is-all-clear", totalCount === 0);
+
+  if (totalCount === 0) {
+    section.innerHTML = `
+      <div class="action-clear-bar">
+        <div class="action-clear-left">
+          <span class="action-clear-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+          <div>
+            <div class="action-clear-title">All clear</div>
+            <div class="action-clear-sub">No documents need review or verification.</div>
+          </div>
+        </div>
       </div>
-      <div class="empty-state-title">All caught up</div>
-      <p class="muted">No documents awaiting review. Confident scans and dropped documents are filed automatically below.</p>
-    </div>`;
-}
-
-function syncReviewListDom(items) {
-  const listEl = $("#review-list");
-  if (!listEl) return;
-  if (!items.length) {
-    const hasOnlyEmpty =
-      listEl.children.length === 1 && listEl.children[0].classList?.contains("empty-state");
-    if (!hasOnlyEmpty) {
-      renderEmptyReview();
-    }
+      ${renderLegacyNoticeHtml(legacyCount)}
+    `;
+    section.querySelector("#action-migrate-unknown-btn")?.addEventListener("click", (e) => {
+      runLegacyUnknownYearMigration(e.currentTarget);
+    });
     return;
   }
 
-  Array.from(listEl.children).forEach((child) => {
-    if (!child.dataset?.reviewId) child.remove();
-  });
+  const breakdownParts = [];
+  if (reviewCount > 0) breakdownParts.push(`<span class="tag tag-warn">${reviewCount} pending filing</span>`);
+  if (verifyCount > 0) breakdownParts.push(`<span class="tag tag-subtle">${verifyCount} to verify</span>`);
 
-  const existingById = new Map();
-  Array.from(listEl.children).forEach((child) => {
-    const rid = child.dataset?.reviewId;
-    if (rid) existingById.set(rid, child);
-  });
+  const rowsHtml = combined
+    .map((entry, idx) => {
+      const isReview = entry.kind === "review";
+      const obj = entry.data;
+      const thumbSrc = obj.preview_images?.[0]
+        ? `/api/previews/${encodeURIComponent(obj.preview_images[0])}`
+        : "";
+      const title = isReview
+        ? (obj.suggested_title || obj.original_filename)
+        : (obj.title || obj.original_filename);
+      const statusPill = isReview
+        ? `<span class="tag tag-warn">Pending Filing</span>`
+        : renderReliabilityTag(obj);
+      const catText = isReview
+        ? (obj.suggested_category || "Other")
+        : (obj.category || "Other");
+      const catTone = getCategoryTone(catText);
+      const reasons = isReview
+        ? (obj.review_reasons || []).map((r) => REASON_LABELS[r] || r)
+        : (Array.isArray(obj.reliability_reasons) ? obj.reliability_reasons : []);
+      const subParts = [
+        isReview ? obj.original_filename : obj.vault_rel_path,
+        ...reasons,
+      ].filter(Boolean);
 
-  const desiredIds = new Set(items.map((item) => String(item.id)));
-  existingById.forEach((el, rid) => {
-    if (!desiredIds.has(rid)) el.remove();
-  });
+      return `
+        <button type="button" class="action-overview-row" data-action-idx="${idx}">
+          <span class="action-overview-thumb">
+            ${thumbSrc ? `<img src="${thumbSrc}" alt="" loading="lazy" />` : `<span>DOC</span>`}
+          </span>
+          <span class="action-overview-main">
+            <span class="action-overview-top">
+              <span class="action-overview-title">${esc(title)}</span>
+              ${statusPill}
+              <span class="tag ${catTone}">${esc(formatLabelDisplay(catText))}</span>
+            </span>
+            <span class="action-overview-sub">${esc(subParts.join(" · "))}</span>
+          </span>
+          <span class="action-overview-cta">${isReview ? "Review →" : "Verify →"}</span>
+        </button>
+      `;
+    })
+    .join("");
 
-  items.forEach((item, idx) => {
-    const rid = String(item.id);
-    let card = existingById.get(rid);
-    if (!card) {
-      card = renderReviewCard(item);
-    }
-    if (listEl.children[idx] !== card) {
-      listEl.insertBefore(card, listEl.children[idx] || null);
-    }
+  section.innerHTML = `
+    <div class="action-needed-head">
+      <div class="action-needed-title-wrap">
+        <h3>Action Needed</h3>
+        <span class="muted-chip">${totalCount}</span>
+        ${breakdownParts.join("")}
+      </div>
+      <div class="action-needed-actions">
+        ${verifyCount > 0 ? `<button id="action-mark-all-verified-btn" type="button" class="btn btn-secondary btn-sm">Mark All Verified (${verifyCount})…</button>` : ""}
+        <button id="action-start-stepper-btn" type="button" class="btn btn-primary btn-sm">Review &amp; Verify (${totalCount})</button>
+      </div>
+    </div>
+    <div class="action-overview-list">${rowsHtml}</div>
+    ${renderLegacyNoticeHtml(legacyCount)}
+  `;
+
+  const launchStepperAt = (idx = 0) => {
+    openActionStepper(getCombinedActionItems(), {
+      startIndex: idx,
+      onChanged: async () => {
+        await loadReviewQueue({ skipTopbar: true });
+        loadVaultDocuments({ reason: "refresh", reconcile: false });
+      },
+    });
+  };
+
+  section.querySelector("#action-start-stepper-btn")?.addEventListener("click", () => launchStepperAt(0));
+  section.querySelectorAll(".action-overview-row").forEach((row) => {
+    row.addEventListener("click", () => launchStepperAt(Number(row.dataset.actionIdx || 0)));
+  });
+  section.querySelector("#action-mark-all-verified-btn")?.addEventListener("click", () => {
+    openConfirmModal({
+      title: "Mark All Documents Verified?",
+      bodyHtml: `<p style="margin:0;">Mark all <strong>${verifyCount}</strong> filed document(s) needing verification as verified without moving or editing them?</p>`,
+      confirmLabel: `Mark ${verifyCount} Verified`,
+      confirmClass: "btn-primary",
+      onConfirm: async () => {
+        const res = await api("/api/documents/verify-all", { method: "POST" });
+        toast(`Marked ${res.verified_count} document(s) verified`);
+        await refreshHealth();
+        await loadReviewQueue({ skipTopbar: true });
+        loadVaultDocuments({ reason: "refresh", reconcile: false });
+      },
+    });
+  });
+  section.querySelector("#action-migrate-unknown-btn")?.addEventListener("click", (e) => {
+    runLegacyUnknownYearMigration(e.currentTarget);
   });
 }
 
@@ -323,11 +201,17 @@ export async function loadReviewQueue({ skipTopbar = false } = {}) {
   try {
     const data = await api("/api/review");
     state.reviewItems = data.items || [];
+    state.needsCheckDocs = data.needs_check_docs || [];
     state.reviewLoadedOnce = true;
     const pendingCount = Number(data.pending_count || 0);
+    const needsCheckCount = Number(data.needs_check_count ?? state.needsCheckDocs.length);
+    const legacyCount = Number(data.legacy_unknown_year_count || 0);
     state.lastPendingReviews = pendingCount;
-    updateReviewBadge(pendingCount);
-    syncReviewListDom(state.reviewItems);
+    state.lastNeedsCheckCount = needsCheckCount;
+    state.legacyUnknownYearCount = legacyCount;
+    updateReviewBadge(pendingCount + needsCheckCount);
+    syncLegacyMigrationRows(legacyCount);
+    renderActionNeededSection();
     if (!skipTopbar) {
       const w = await api("/api/watcher/status");
       renderWatcherTopbar(w, { skipReviewReload: true });
@@ -344,5 +228,5 @@ export async function loadReviewQueue({ skipTopbar = false } = {}) {
 }
 
 export function initReviewListeners() {
-  $("#refresh-review-btn").addEventListener("click", () => loadReviewQueue());
+  $("#refresh-review-btn")?.addEventListener("click", () => loadReviewQueue());
 }

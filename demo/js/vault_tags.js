@@ -7,30 +7,18 @@ import { runInlineBundleTriage } from "./triage_modal.js";
 import {
   api,
   buildCategoryOptions,
+  collectLearnRulePayload,
   esc,
   extractRuleClue,
   formatLabelDisplay,
   getCategoryTone,
   prefersReducedMotion,
   renderReliabilityTag,
+  syncLearnRulePromptPreview,
   toast,
 } from "./utils.js";
 import { loadVaultDocuments } from "./vault_grid.js";
 import { openFullFilePreview } from "./viewer.js";
-
-export function updateNeedsCheckFilterBtn(facets) {
-  const btn = $("#vault-needs-check-btn");
-  if (!btn) return;
-  const count = Number(facets?.needs_check_count || 0);
-  const active = state.vaultReliability === "needs_check";
-  if (count === 0 && !active) {
-    btn.classList.add("hidden");
-    return;
-  }
-  btn.classList.remove("hidden");
-  btn.classList.toggle("is-active", active);
-  btn.textContent = active ? `Needs Check (${count}) ×` : `Needs Check (${count})`;
-}
 
 export function updateSuggestedFilterChip() {
   const chip = $("#vault-sug-filter-chip");
@@ -291,7 +279,7 @@ export async function openBundleInspectorModal(suggestedLabel, draftState = null
       return;
     }
 
-    const firstClue = extractRuleClue(docs[0]?.title, docs[0]?.original_filename);
+    const firstClue = extractRuleClue(docs[0]?.title, docs[0]?.original_filename, docs[0]?.reason);
     const draftUnchecked = draftState?.uncheckedIds instanceof Set ? draftState.uncheckedIds : new Set();
     const draftOverrides = draftState?.overrides && typeof draftState.overrides === "object" ? draftState.overrides : {};
     const targetVal = draftState?.targetLabel ?? suggestedLabel;
@@ -346,7 +334,8 @@ export async function openBundleInspectorModal(suggestedLabel, draftState = null
             <input id="bundle-learn-rule-cb" type="checkbox" ${learnChecked ? "checked" : ""} />
             <span>Also save a Filing Rule for similar documents</span>
           </label>
-          <input id="bundle-learn-kw" class="${learnChecked ? "" : "hidden"}" type="text" value="${esc(learnKwVal)}" placeholder="Match keywords (comma-separated, e.g. Telekom)" />
+          <textarea id="bundle-learn-kw" class="prompt-textarea learn-rule-textarea ${learnChecked ? "" : "hidden"}" rows="3" placeholder="Describe when to file under this label (e.g. Monthly Telekom fiber invoices)">${esc(learnKwVal)}</textarea>
+          <div id="bundle-learn-preview" class="learn-rule-prompt-preview ${learnChecked ? "" : "hidden"}"></div>
         </div>
 
         <div class="triage-bar">
@@ -414,9 +403,16 @@ export async function openBundleInspectorModal(suggestedLabel, draftState = null
       }
     };
 
-    $("#bundle-learn-rule-cb")?.addEventListener("change", (e) => {
-      $("#bundle-learn-kw")?.classList.toggle("hidden", !e.target.checked);
-    });
+    const syncBundleLearnPreview = () => {
+      const checked = Boolean($("#bundle-learn-rule-cb")?.checked);
+      $("#bundle-learn-kw")?.classList.toggle("hidden", !checked);
+      const targetCat = ($("#bundle-target-input")?.value || "").trim() || suggestedLabel;
+      syncLearnRulePromptPreview($("#bundle-learn-preview"), $("#bundle-learn-kw")?.value, targetCat, checked);
+    };
+    $("#bundle-learn-rule-cb")?.addEventListener("change", syncBundleLearnPreview);
+    $("#bundle-learn-kw")?.addEventListener("input", syncBundleLearnPreview);
+    $("#bundle-target-input")?.addEventListener("input", syncBundleLearnPreview);
+    syncBundleLearnPreview();
     $("#bundle-dismiss-excluded-cb")?.addEventListener("change", updateApplyCount);
 
     $("#bundle-filter-grid-btn")?.addEventListener("click", () => {
@@ -522,16 +518,13 @@ export async function openBundleInspectorModal(suggestedLabel, draftState = null
         manual_overrides: manualOverrides,
         dismiss_excluded: Boolean($("#bundle-dismiss-excluded-cb")?.checked),
       };
-      if ($("#bundle-learn-rule-cb")?.checked) {
-        const kwRaw = ($("#bundle-learn-kw")?.value || "").trim();
-        const kws = kwRaw ? kwRaw.split(",").map((s) => s.trim()).filter(Boolean) : [];
-        if (kws.length) {
-          body.learn_rule = {
-            target_label: targetLabel,
-            match_keywords: kws,
-            instruction: `Documents matching ${kws.join(", ")}`,
-          };
-        }
+      const learnPayload = collectLearnRulePayload(
+        $("#bundle-learn-rule-cb"),
+        $("#bundle-learn-kw"),
+        targetLabel,
+      );
+      if (learnPayload) {
+        body.learn_rule = learnPayload;
       }
       const btn = $("#bundle-apply-btn");
       btn.disabled = true;

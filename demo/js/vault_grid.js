@@ -7,16 +7,16 @@ import {
   openBatchReclassifyModal,
 } from "./batch_modals.js";
 import { openDeleteConfirmModal, openDocModal } from "./doc_modal.js";
-import { $, $$, VAULT_PAGE_SIZE, VAULT_RECONCILE_THROTTLE_MS, state } from "./state.js";
+import { $, $$, VAULT_APPEND_SIZE, VAULT_PAGE_SIZE, VAULT_RECONCILE_THROTTLE_MS, state } from "./state.js";
 import { api, toast } from "./utils.js";
 import { appendVaultCards, renderVaultGrid } from "./vault_cards.js";
+import { initVaultVirtualScroll, isVirtualGridActive, scrollToVirtualDocIndex } from "./vault_virtual_grid.js";
 import {
   loadLabelSuggestions,
   openBundleInspectorModal,
   populateVaultFacets,
   renderVaultTagBar,
   syncVaultTagBarActive,
-  updateNeedsCheckFilterBtn,
   updateSuggestedFilterChip,
 } from "./vault_tags.js";
 import { openFullFilePreview } from "./viewer.js";
@@ -64,6 +64,13 @@ function updateVaultPaginationUI() {
   }
 }
 
+export function requestMoreVaultDocuments() {
+  if (!$("#tab-vault")?.classList.contains("active")) return;
+  if (state.vaultHasMore && !state.vaultLoading && !state.vaultLoadingMore) {
+    loadVaultDocuments({ reason: "append", append: true });
+  }
+}
+
 export async function loadVaultDocuments(opts = {}) {
   const {
     reason = "filter",
@@ -80,12 +87,17 @@ export async function loadVaultDocuments(opts = {}) {
   const q = $("#vault-search").value.trim();
   const cat = state.vaultCategory || "";
   const year = $("#vault-filter-year").value;
-  const relFilter = state.vaultReliability || "";
   const sugFilter = state.vaultSuggestedLabel || "";
   const sort = $("#vault-sort")?.value || "recent";
 
   const hasHighlight = Boolean(state.vaultHighlightDocId || state.vaultHighlightRelPath);
-  const limit = append ? VAULT_PAGE_SIZE : Math.max(minLimit, hasHighlight ? 200 : VAULT_PAGE_SIZE);
+  const syncMinLimit =
+    reason === "sync" && state.vaultDocs.length > VAULT_PAGE_SIZE
+      ? Math.min(500, state.vaultDocs.length)
+      : VAULT_PAGE_SIZE;
+  const limit = append
+    ? VAULT_APPEND_SIZE
+    : Math.max(minLimit, syncMinLimit, hasHighlight ? 200 : VAULT_PAGE_SIZE);
   const offset = append ? state.vaultDocs.length : 0;
 
   let shouldReconcile = false;
@@ -103,7 +115,6 @@ export async function loadVaultDocuments(opts = {}) {
   if (q) params.set("q", q);
   if (cat) params.set("category", cat);
   if (year) params.set("year", year);
-  if (relFilter) params.set("reliability", relFilter);
   if (sugFilter) params.set("suggested_label", sugFilter);
   params.set("sort", sort);
   params.set("limit", String(limit));
@@ -162,16 +173,15 @@ export async function loadVaultDocuments(opts = {}) {
       q,
       cat,
       year,
-      relFilter,
       sugFilter,
       sort,
       total,
       hasMore,
       docs: docs.map((d) => [d.id, d.updated_at, d.category, d.doc_date, d.title, d.vault_rel_path, d.suggested_new_label, d.reliability_status]),
-      facets: [facets.total_count, facets.category_counts, facets.years, facets.needs_check_count, facets.suggested_bundles_count],
+      facets: [facets.total_count, facets.category_counts, facets.years, facets.suggested_bundles_count],
     });
 
-    let animateMode = "filter";
+    let animateMode = reason === "sync" ? "none" : "filter";
     if (state.vaultOpenPendingAnimation) {
       animateMode = "open";
       state.vaultOpenPendingAnimation = false;
@@ -193,7 +203,6 @@ export async function loadVaultDocuments(opts = {}) {
     state.lastSelectedDocIdx = null;
 
     populateVaultFacets(facets, cat, year);
-    updateNeedsCheckFilterBtn(facets);
     updateSuggestedFilterChip();
     renderVaultTagBar(facets, cat, animateMode === "open");
     renderVaultGrid(state.vaultDocs, { animateMode });
@@ -204,6 +213,14 @@ export async function loadVaultDocuments(opts = {}) {
     if (state.vaultHighlightDocId || state.vaultHighlightRelPath) {
       const targetId = state.vaultHighlightDocId;
       const targetPath = state.vaultHighlightRelPath;
+      const targetIdx = state.vaultDocs.findIndex((d) => {
+        if (targetId && Number(d.id) === targetId) return true;
+        if (targetPath && d.vault_rel_path === targetPath) return true;
+        return false;
+      });
+      if (targetIdx !== -1 && isVirtualGridActive()) {
+        scrollToVirtualDocIndex(targetIdx);
+      }
       const card = Array.from($("#vault-list").children).find((el) => {
         if (targetId && Number(el.dataset.docId) === targetId) return true;
         if (targetPath && el.dataset.relPath === targetPath) return true;
@@ -334,11 +351,6 @@ export function initVaultListeners() {
   $("#refresh-vault-btn").addEventListener("click", () => loadVaultDocuments({ reason: "refresh", reconcile: true }));
   $("#vault-load-more-btn").addEventListener("click", () => loadVaultDocuments({ reason: "append", append: true }));
 
-  $("#vault-needs-check-btn")?.addEventListener("click", () => {
-    state.vaultReliability = state.vaultReliability === "needs_check" ? "" : "needs_check";
-    loadVaultDocuments({ reason: "filter" });
-  });
-
   $("#vault-sug-filter-chip")?.addEventListener("click", () => {
     state.vaultSuggestedLabel = "";
     loadVaultDocuments({ reason: "filter" });
@@ -349,10 +361,9 @@ export function initVaultListeners() {
     if (!pill) return;
     const catValue = pill.dataset.category || "";
     if (catValue === "") {
-      if (state.vaultCategory === "" && !state.vaultSuggestedLabel && !state.vaultReliability) return;
+      if (state.vaultCategory === "" && !state.vaultSuggestedLabel) return;
       state.vaultCategory = "";
       state.vaultSuggestedLabel = "";
-      state.vaultReliability = "";
     } else {
       if (state.vaultCategory === catValue) return;
       state.vaultCategory = catValue;
@@ -440,16 +451,15 @@ export function initVaultListeners() {
     openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, { docId: doc.id });
   });
 
+  initVaultVirtualScroll();
+
   if ("IntersectionObserver" in window && $("#vault-scroll-sentinel")) {
     state.vaultScrollObserver = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
-        if (!$("#tab-vault").classList.contains("active")) return;
-        if (state.vaultHasMore && !state.vaultLoading && !state.vaultLoadingMore) {
-          loadVaultDocuments({ reason: "append", append: true });
-        }
+        requestMoreVaultDocuments();
       },
-      { rootMargin: "360px 0px" }
+      { rootMargin: "1800px 0px" }
     );
     state.vaultScrollObserver.observe($("#vault-scroll-sentinel"));
   }

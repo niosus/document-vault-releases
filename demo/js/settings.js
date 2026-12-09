@@ -7,7 +7,7 @@ import { renderFilingRules } from "./settings_rules.js";
 import { renderCategoryTree } from "./settings_taxonomy.js";
 import { $, state } from "./state.js";
 import { applyInvertDocsDark, getStoredInvertDocsDark } from "./theme.js";
-import { api, esc, toast } from "./utils.js";
+import { api, esc, syncLegacyMigrationRows, toast } from "./utils.js";
 import { refreshHealth } from "./vlm.js";
 import { openFolderInFinder } from "./watcher.js";
 
@@ -103,12 +103,8 @@ export function updatePromptPreviewAndBadge() {
     const enabledRules = (state.settings?.filing_rules || []).filter((r) => r && r.enabled !== false && r.target_label);
     if (enabledRules.length) {
       const ruleLines = enabledRules.slice(0, 25).map((r) => {
-        const parts = [];
-        if (Array.isArray(r.match_keywords) && r.match_keywords.length) {
-          parts.push(`keywords [${r.match_keywords.join(", ")}]`);
-        }
-        if (r.instruction) parts.push(String(r.instruction).trim());
-        return parts.length ? `- If ${parts.join("; ")} -> file under \`${r.target_label}\`` : "";
+        const instr = String(r.instruction || "").trim();
+        return instr ? `- If ${instr} -> file under \`${r.target_label}\`` : "";
       }).filter(Boolean);
       if (ruleLines.length) {
         rendered = `${rendered}\n\nUser filing rules (follow strictly when applicable):\n${ruleLines.join("\n")}`;
@@ -167,6 +163,7 @@ export async function loadSettingsIntoForm() {
   renderFilingRules([...(s.filing_rules || [])]);
   renderMaskBuilders();
   updatePromptPreviewAndBadge();
+  syncLegacyMigrationRows(state.legacyUnknownYearCount);
   await fetchVlmModels($("#set-vlm-model"));
   await updateSettingsPathPreview();
 }
@@ -362,6 +359,26 @@ export function initSettingsListeners() {
   );
   $("#settings-open-dump-btn")?.addEventListener("click", () => openFolderInFinder("dump"));
   $("#settings-open-vault-btn")?.addEventListener("click", () => openFolderInFinder("vault"));
+  $("#migrate-unknown-year-btn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const res = await api("/api/vault/migrate-unknown-year", { method: "POST" });
+      const migrated = Number(res.migrated_count || 0);
+      toast(
+        migrated > 0
+          ? `Moved ${migrated} document${migrated === 1 ? "" : "s"} into “Undated” folders`
+          : "No legacy “Unknown Year” folders needed migration"
+      );
+      syncLegacyMigrationRows(res.legacy_unknown_year_count ?? 0);
+      await loadSettingsIntoForm();
+      refreshHealth();
+    } catch (err) {
+      toast(err?.message || "Migration failed", true);
+    } finally {
+      if (btn.isConnected) btn.disabled = false;
+    }
+  });
   $("#toggle-folder-advanced-btn")?.addEventListener("click", () => {
     const panel = $("#folder-advanced-panel");
     const btn = $("#toggle-folder-advanced-btn");

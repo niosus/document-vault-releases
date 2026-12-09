@@ -1,16 +1,20 @@
 /** Shared mutable application state and DOM query helpers. */
 
 export const VAULT_PAGE_SIZE = 48;
+export const VAULT_APPEND_SIZE = 144;
 export const VAULT_RECONCILE_THROTTLE_MS = 15000;
 
 export const state = {
   settings: null,
   models: [],
   reviewItems: [],
+  needsCheckDocs: [],
   reviewLoading: false,
   reviewReloadQueued: false,
   reviewLoadedOnce: false,
   lastPendingReviews: null,
+  lastNeedsCheckCount: null,
+  legacyUnknownYearCount: 0,
   vaultDocs: [],
   vaultDocsById: new Map(),
   vaultTotal: 0,
@@ -39,13 +43,11 @@ export const state = {
   selectedDocIds: new Set(),
   lastSelectedDocIdx: null,
   vaultCategory: "",
-  vaultReliability: "",
   vaultSuggestedLabel: "",
   labelSuggestions: [],
   lastSuggestionsSig: "",
   vaultHighlightDocId: null,
   vaultHighlightRelPath: "",
-  activityFilter: "all",
   latestActivity: [],
   lastActivityRenderKey: "",
   queueExpanded: false,

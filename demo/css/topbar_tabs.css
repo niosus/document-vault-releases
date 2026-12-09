@@ -441,9 +441,11 @@
 }
 
 .container {
+  width: 100%;
   max-width: 1180px;
-  margin: 24px auto;
-  padding: 0 20px 48px;
+  margin: 24px auto 0;
+  padding: 0 20px 28px;
+  flex: 1 0 auto;
 }
 
 html.is-tab-transitioning,

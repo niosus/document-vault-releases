@@ -84,11 +84,13 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
   const frameWrap = modalBody.querySelector("#viewer-frame-wrap");
   const openTabLink = modalBody.querySelector("#preview-open-tab-link");
   const backBtn = modalBody.querySelector("#preview-back-btn");
-  if (backBtn && typeof options?.onBack === "function") {
-    backBtn.addEventListener("click", () => {
+  if (typeof options?.onBack === "function") {
+    const handleBack = () => {
       disconnectScrollResources();
       options.onBack();
-    });
+    };
+    if (rootEl) rootEl.__onBackClose = handleBack;
+    if (backBtn) backBtn.addEventListener("click", handleBack);
   }
   const invertCb = modalBody.querySelector(".preview-invert-cb");
   if (invertCb) {

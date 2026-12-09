@@ -304,7 +304,7 @@ async function runManualScan(deferOverride = false) {
   try {
     const url = shouldDefer ? "/api/watcher/scan?defer_for_model=true" : "/api/watcher/scan";
     const res = await api(url, { method: "POST" });
-    updateReviewBadge(res.pending_reviews);
+    updateReviewBadge(Number(res.pending_reviews || 0) + Number(res.needs_check_count ?? state.lastNeedsCheckCount ?? 0));
     renderWatcherTopbar(res.watcher);
     if (shouldDefer && res.waiting_for_model > 0) {
       toast(`Queued ${res.waiting_for_model} file(s) — will auto-process when model download finishes.`);
@@ -360,7 +360,7 @@ async function enqueueDroppedFiles(fileList, deferOverride = false) {
       body: form,
     });
     state.queueExpanded = true;
-    updateReviewBadge(res.pending_reviews ?? 0);
+    updateReviewBadge(Number(res.pending_reviews ?? 0) + Number(res.needs_check_count ?? state.lastNeedsCheckCount ?? 0));
     renderWatcherTopbar(res.watcher);
     if (!res.watcher?.is_scanning && !res.watcher?.active_file && !res.waiting_for_model) {
       if ($("#tab-vault").classList.contains("active")) loadVaultDocuments({ reason: "sync" });

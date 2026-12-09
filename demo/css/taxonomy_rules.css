@@ -64,8 +64,6 @@
   color: var(--primary);
 }
 
-.vault-needs-check-btn.is-active,
-#vault-needs-check-btn.is-active,
 .vault-sug-filter-chip {
   background: var(--primary);
   color: #fff;
@@ -152,6 +150,35 @@
   animation: subtagReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.learn-rule-textarea {
+  background: var(--surface);
+  min-height: 74px;
+}
+
+.custom-cat-inline {
+  margin-top: 6px;
+}
+
+.learn-rule-prompt-preview {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xs, 6px);
+  padding: 6px 8px;
+}
+
+.prompt-preview-tag {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.prompt-preview-msg {
+  color: var(--ink);
+  font-style: italic;
+}
+
 .filing-rules-section {
   margin-top: 14px;
   padding-top: 14px;
@@ -187,9 +214,9 @@
 
 .add-rule-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  grid-template-columns: minmax(0, 1fr) 200px;
   gap: 10px;
-  align-items: end;
+  align-items: start;
 }
 
 .add-rule-grid .field {

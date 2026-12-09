@@ -110,29 +110,33 @@ export function openConfirmModal({
   confirmLabel = "Confirm",
   confirmClass = "btn-danger",
   onConfirm,
+  onCancel = null,
 }) {
   const modal = $("#doc-modal");
   if (!modal) return;
   setModalCompact(true);
   $("#modal-title").textContent = title;
   $("#modal-body").innerHTML = `
-    <div class="reclass-modal-body">
+    <div id="confirm-modal-panel" class="reclass-modal-body">
       ${bodyHtml}
       <div class="modal-footer-actions">
-        <button id="confirm-modal-cancel" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="confirm-modal-cancel" type="button" class="btn btn-secondary">${typeof onCancel === "function" ? "← Back" : "Cancel"}</button>
         <button id="confirm-modal-ok" type="button" class="btn ${esc(confirmClass)}">${esc(confirmLabel)}</button>
       </div>
     </div>
   `;
-  $("#confirm-modal-cancel")?.addEventListener("click", () => closeAnimatedModal(modal));
+  $("#confirm-modal-cancel")?.addEventListener("click", () => {
+    if (typeof onCancel === "function") onCancel();
+    else closeAnimatedModal(modal);
+  });
   $("#confirm-modal-ok")?.addEventListener("click", async () => {
     const btn = $("#confirm-modal-ok");
     if (btn) btn.disabled = true;
     try {
       const ok = onConfirm ? await onConfirm() : true;
-      if (ok !== false) {
+      if (ok !== false && typeof onCancel !== "function") {
         closeAnimatedModal(modal);
-      } else if (btn) {
+      } else if (ok === false && btn) {
         btn.disabled = false;
       }
     } catch {

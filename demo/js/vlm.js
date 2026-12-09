@@ -18,6 +18,7 @@ import {
   formatBytesGiB,
   formatUnloadTooltip,
   shortModelLabel,
+  syncLegacyMigrationRows,
   toast,
 } from "./utils.js";
 import { renderVaultGrid } from "./vault_cards.js";
@@ -191,14 +192,23 @@ export async function refreshHealth() {
     }
 
     const nextPending = Number(h.pending_reviews || 0);
+    const nextNeedsCheck = Number(h.needs_check_count || 0);
+    const nextLegacyUnknown = Number(h.legacy_unknown_year_count || 0);
     const prevPending = state.lastPendingReviews;
+    const prevNeedsCheck = state.lastNeedsCheckCount;
     state.lastPendingReviews = nextPending;
-    updateReviewBadge(nextPending);
+    state.lastNeedsCheckCount = nextNeedsCheck;
+    syncLegacyMigrationRows(nextLegacyUnknown);
+    updateReviewBadge(nextPending + nextNeedsCheck);
 
     const reviewTabActive = Boolean($("#tab-review")?.classList.contains("active"));
-    const reviewCountChanged = prevPending !== null && nextPending !== prevPending;
-    const reviewCountMismatch = state.reviewLoadedOnce && nextPending !== state.reviewItems.length;
-    const reviewNeedsInitialLoad = !state.reviewLoadedOnce && nextPending > 0;
+    const reviewCountChanged =
+      (prevPending !== null && nextPending !== prevPending) ||
+      (prevNeedsCheck !== null && nextNeedsCheck !== prevNeedsCheck);
+    const reviewCountMismatch =
+      state.reviewLoadedOnce &&
+      (nextPending !== state.reviewItems.length || nextNeedsCheck !== state.needsCheckDocs.length);
+    const reviewNeedsInitialLoad = !state.reviewLoadedOnce && (nextPending > 0 || nextNeedsCheck > 0);
     const shouldRefreshReview =
       reviewTabActive && (reviewCountChanged || reviewCountMismatch || reviewNeedsInitialLoad);
 

@@ -34,13 +34,47 @@ export function formatLabelDisplay(label) {
     .join(" / ");
 }
 
-export function extractRuleClue(title, filename) {
-  const clean = String(title || filename || "")
+export function extractRuleClue(title, filename, reason = "") {
+  const cleanTitle = String(title || filename || "")
     .replace(/\.[^.]+$/, "")
-    .replace(/^\d{4}[-_.]\d{2}[-_.]\d{2}\s+/, "")
+    .replace(/^(?:undated|\d{4}[-_.]\d{2}[-_.]\d{2}|\d{2}[-_.]\d{2}[-_.]\d{4})[\s_-]+/i, "")
+    .replace(/[_]+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
-  const words = clean.split(/\s+/).filter((w) => w.length >= 3 && !/^\d+$/.test(w));
-  return words.slice(0, 2).join(" ");
+
+  let cleanReason = String(reason || "")
+    .replace(/Initial\s+(?:classification\s+|pass\s+)?(?:fell back to|selected|picked)\s+"?Other"?[^.]*\.?/gi, "")
+    .replace(/(?:Primary|Signature|Execution|Issue|Statement)?\s*Date\s+[\w./-]+\s+(?:found|visible|cited)[^.]*\.?/gi, "")
+    .replace(/No\s+(?:primary\s+)?date\s+(?:found|visible)[^.]*\.?/gi, "")
+    .replace(/\s*(?:citing|on|from)\s+(?:the\s+)?(?:Document\s+)?Page\s+\d+\.?/gi, "")
+    .replace(/\s*\((?:Document\s+)?[Pp]age\s+\d+\)/g, "")
+    .replace(/\bDocument\s+Page\s+\d+\b/gi, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s.,;:-]+|[\s.,;:-]+$/g, "")
+    .trim();
+
+  let desc = "";
+  if (cleanReason.length >= 12) {
+    if (cleanTitle) {
+      const reasonLower = cleanReason.toLowerCase();
+      const titleTokens = cleanTitle
+        .split(/\s+/)
+        .filter((w) => w.length >= 3 && !/^\d+$/.test(w));
+      const hasNovelToken = titleTokens.some((tok) => !reasonLower.includes(tok.toLowerCase()));
+      desc = hasNovelToken ? `${cleanTitle} — ${cleanReason}` : cleanReason;
+    } else {
+      desc = cleanReason;
+    }
+  } else if (cleanTitle) {
+    desc = `documents like ${cleanTitle}`;
+  }
+
+  if (desc.length > 160) {
+    const cut = desc.slice(0, 157);
+    const lastSpace = cut.lastIndexOf(" ");
+    desc = `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+  }
+  return desc;
 }
 
 export function formatRelativeOrShortTime(isoStr) {
@@ -198,18 +232,30 @@ export function extractFiledMeta(entry) {
   return { relPath, category, title };
 }
 
-export function buildCategoryOptions(selected, extraSuggestion) {
+export function buildCategoryOptions(selected, extraSuggestion, opts = {}) {
+  const { includeCustom = false } = opts;
   const cats = [...(state.settings?.categories || ["Finance", "Taxes", "Medical", "Other"])];
   if (extraSuggestion && !cats.some((c) => c.toLowerCase() === extraSuggestion.toLowerCase())) {
     cats.push(extraSuggestion);
   }
-  if (selected && !cats.some((c) => c.toLowerCase() === selected.toLowerCase())) {
+  if (selected && selected !== "__custom__" && !cats.some((c) => c.toLowerCase() === selected.toLowerCase())) {
     cats.push(selected);
   }
   const sorted = [...cats].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-  return sorted
+  const html = sorted
     .map((c) => `<option value="${esc(c)}" ${c.toLowerCase() === String(selected).toLowerCase() ? "selected" : ""}>${esc(formatLabelDisplay(c))}</option>`)
     .join("");
+  return includeCustom
+    ? `${html}<option value="__custom__"${selected === "__custom__" ? " selected" : ""}>+ Custom label…</option>`
+    : html;
+}
+
+export function resolveCategoryValue(selectEl, customInputEl, fallback = "Other") {
+  const raw = (selectEl?.value || "").trim();
+  if (raw === "__custom__") {
+    return (customInputEl?.value || "").trim();
+  }
+  return raw || fallback;
 }
 
 export const REASON_LABELS = {
@@ -217,6 +263,7 @@ export const REASON_LABELS = {
   missing_date: "Missing Date",
   duplicate_hash: "Exact Duplicate",
   new_category: "New Category Suggested",
+  other_category: 'Confirm "Other" Category',
   missing_title: "Missing Title",
   model_error: "Model Error",
   ollama_error: "Model Error",
@@ -236,7 +283,11 @@ export function bindPreviewSwitcher(cardEl, previewImages) {
 
 export async function updateLivePathPreview(cardEl, filename) {
   const dateVal = cardEl.querySelector(".inp-date").value;
-  const catVal = cardEl.querySelector(".inp-cat").value;
+  const catEl = cardEl.querySelector(".inp-cat");
+  const customCatEl = cardEl.querySelector(".inp-custom-cat");
+  const catVal = catEl?.value === "__custom__"
+    ? (customCatEl?.value || "").trim() || "Other"
+    : (catEl?.value || "Other");
   const titleVal = cardEl.querySelector(".inp-title").value;
   try {
     const { rel_path } = await api("/api/intake/preview-path", {
@@ -253,4 +304,99 @@ export async function updateLivePathPreview(cardEl, filename) {
   } catch {
     // ignore
   }
+}
+
+export function syncLegacyMigrationRows(count = state.legacyUnknownYearCount) {
+  const legacyCount = Math.max(0, Number(count || 0));
+  state.legacyUnknownYearCount = legacyCount;
+  const row = $("#settings-legacy-undated-row");
+  const textEl = $("#settings-legacy-undated-text");
+  if (row) {
+    row.classList.toggle("hidden", legacyCount === 0);
+  }
+  if (textEl && legacyCount > 0) {
+    textEl.textContent = `${legacyCount} document${legacyCount === 1 ? "" : "s"} still in legacy “Unknown Year” folders.`;
+  }
+}
+
+export function syncLearnRulePromptPreview(previewEl, messageText, targetLabel, isVisible) {
+  if (!previewEl) return;
+  if (typeof isVisible === "boolean") {
+    previewEl.classList.toggle("hidden", !isVisible);
+  }
+  const cleanMsg = String(messageText || "").replace(/\s+/g, " ").trim();
+  const displayMsg = cleanMsg.length > 72 ? `${cleanMsg.slice(0, 69).trim()}…` : cleanMsg;
+  const labelText = targetLabel ? formatLabelDisplay(targetLabel) : "your label";
+  previewEl.innerHTML =
+    `<span class="prompt-preview-tag">AI prompt:</span> ` +
+    `If <span class="prompt-preview-msg">${esc(displayMsg || "<your description>")}</span> ` +
+    `→ file under <code>${esc(labelText)}</code>`;
+}
+
+export function renderLearnRuleBoxHtml({
+  boxId,
+  cbId,
+  labelId,
+  promptPreviewId,
+  textareaId,
+  clueText = "",
+  targetLabel = "",
+  boxHidden = true,
+  fieldHidden = true,
+}) {
+  return `<div id="${boxId}" class="learn-rule-box${boxHidden ? " hidden" : ""}">
+    <label class="checkbox-field" style="font-size:12px;">
+      <input id="${cbId}" type="checkbox" />
+      <span id="${labelId}">Always file similar documents under this label</span>
+    </label>
+    <textarea id="${textareaId}" class="prompt-textarea learn-rule-textarea${fieldHidden ? " hidden" : ""}" rows="3" placeholder="Describe when to file under this label (e.g. Monthly Telekom fiber invoices)">${esc(clueText)}</textarea>
+    <div id="${promptPreviewId}" class="learn-rule-prompt-preview${fieldHidden ? " hidden" : ""}" data-target="${esc(targetLabel)}"></div>
+  </div>`;
+}
+
+export function syncCategoryRuleFields({
+  catSel,
+  customInp,
+  baseCategory,
+  addRow,
+  addCb,
+  addLbl,
+  learnBox,
+  learnCb,
+  learnKw,
+  learnLbl,
+  previewEl,
+}) {
+  const isCustom = catSel?.value === "__custom__";
+  if (customInp) customInp.classList.toggle("hidden", !isCustom);
+  const chosenCat = resolveCategoryValue(catSel, customInp, isCustom ? "" : baseCategory);
+  if (addRow && addCb) {
+    const known = (state.settings?.categories || []).some(
+      (c) => c.toLowerCase() === chosenCat.toLowerCase()
+    );
+    addRow.classList.toggle("hidden", known || !chosenCat);
+    if (!known && chosenCat) {
+      addCb.checked = true;
+      if (addLbl) addLbl.textContent = `Add "${formatLabelDisplay(chosenCat)}" to saved labels`;
+    } else {
+      addCb.checked = false;
+    }
+  }
+  const displayTarget = chosenCat || "custom label";
+  const catChanged = chosenCat.toLowerCase() !== String(baseCategory || "").toLowerCase();
+  if (learnBox) learnBox.classList.toggle("hidden", !isCustom && !catChanged && !learnCb?.checked);
+  if (learnLbl) learnLbl.textContent = `Always file similar documents under ${formatLabelDisplay(displayTarget)}`;
+  if (learnKw && learnCb) learnKw.classList.toggle("hidden", !learnCb.checked);
+  syncLearnRulePromptPreview(previewEl, learnKw?.value, displayTarget, Boolean(learnCb?.checked));
+  return { chosenCat, isCustom, catChanged };
+}
+
+export function collectLearnRulePayload(cbEl, descEl, targetLabel) {
+  if (!cbEl?.checked) return null;
+  const instr = (descEl?.value || "").trim();
+  if (!instr) return null;
+  return {
+    target_label: targetLabel,
+    instruction: instr,
+  };
 }

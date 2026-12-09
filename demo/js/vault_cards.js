@@ -16,7 +16,8 @@ import {
   shortModelLabel,
   toast,
 } from "./utils.js";
-import { loadVaultDocuments, updateBatchActionBar } from "./vault_grid.js";
+import { loadVaultDocuments, requestMoreVaultDocuments, updateBatchActionBar } from "./vault_grid.js";
+import { renderVirtualGrid, resetVirtualGrid, shouldVirtualizeGrid } from "./vault_virtual_grid.js";
 import { ensureModelsLoaded, getSelectedOrRecommendedModelId, refreshHealth } from "./vlm.js";
 import { openFolderInFinder, renderWatcherTopbar, trySampleDocument } from "./watcher.js";
 
@@ -146,6 +147,15 @@ export function appendVaultCards(newDocs) {
   if (!newDocs.length) return;
   const grid = $("#vault-list");
   if (!grid) return;
+  if (shouldVirtualizeGrid(grid, state.vaultDocs)) {
+    renderVirtualGrid(state.vaultDocs, {
+      createCard: createVaultCardElement,
+      syncCard: syncVaultCardElement,
+      onNeedMore: requestMoreVaultDocuments,
+      reset: false,
+    });
+    return;
+  }
   const reducedMotion = prefersReducedMotion();
   const frag = document.createDocumentFragment();
   newDocs.forEach((doc, i) => {
@@ -190,6 +200,7 @@ export function renderVaultGrid(docs, { animateMode = "filter" } = {}) {
   });
 
   if (!docs.length) {
+    resetVirtualGrid(grid);
     if (!reducedMotion && animateMode === "filter" && existingCards.size > 0) {
       const leaving = Array.from(existingCards.entries()).map(([id, el]) => ({
         el,
@@ -405,6 +416,21 @@ export function renderVaultGrid(docs, { animateMode = "filter" } = {}) {
     });
     updateBatchActionBar();
     return;
+  }
+
+  if (shouldVirtualizeGrid(grid, docs)) {
+    const handled = renderVirtualGrid(docs, {
+      createCard: createVaultCardElement,
+      syncCard: syncVaultCardElement,
+      onNeedMore: requestMoreVaultDocuments,
+      reset: true,
+    });
+    if (handled) {
+      updateBatchActionBar();
+      return;
+    }
+  } else {
+    resetVirtualGrid(grid);
   }
 
   const nextIds = new Set(docs.map((d) => Number(d.id)));

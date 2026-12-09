@@ -1,7 +1,7 @@
 /** Recent activity feed rendering and filter pills. */
 
 import { closeDrawerAnimated, openDrawerAnimated, renderClassificationTracePanel } from "./classification_trace.js";
-import { $, $$, state } from "./state.js";
+import { $, state } from "./state.js";
 import { navigateToVaultDocument, switchTab } from "./tabs.js";
 import {
   REASON_LABELS,
@@ -36,24 +36,14 @@ export function renderActivityLog(items, lastScanAt) {
   }
 
   state.latestActivity = items || [];
-  const filtered = state.latestActivity.filter((entry) => {
-    if (state.activityFilter === "filed") return entry.kind === "filed" || entry.kind === "reclassified";
-    if (state.activityFilter === "attention") {
-      return entry.kind !== "filed" && entry.kind !== "reclassified" && entry.kind !== "resolved";
-    }
-    return true;
-  });
+  const filtered = state.latestActivity;
 
   const countChip = $("#activity-count-chip");
   if (countChip) {
-    countChip.textContent =
-      state.activityFilter === "all"
-        ? `${state.latestActivity.length}`
-        : `${filtered.length} of ${state.latestActivity.length}`;
+    countChip.textContent = `${state.latestActivity.length}`;
   }
 
   const renderKey = JSON.stringify({
-    filter: state.activityFilter,
     threshold: getConfidenceThresholdPct(),
     items: filtered.map((e) => [e.timestamp, e.kind, e.document_id, e.vault_rel_path, e.confidence, e.message]),
   });
@@ -64,13 +54,7 @@ export function renderActivityLog(items, lastScanAt) {
 
   const logEl = $("#activity-log");
   if (!filtered.length) {
-    const emptyMsg =
-      state.activityFilter === "filed"
-        ? "No filed documents recorded yet."
-        : state.activityFilter === "attention"
-          ? "No review warnings or errors recorded."
-          : "No recent watcher or scan activity yet.";
-    logEl.innerHTML = `<li class="activity-empty muted">${emptyMsg}</li>`;
+    logEl.innerHTML = `<li class="activity-empty muted">No recent watcher or scan activity yet.</li>`;
     return;
   }
 
@@ -277,14 +261,5 @@ export function renderActivityLog(items, lastScanAt) {
 }
 
 export function initActivityLogListeners() {
-  $$("#activity-filter-pills .seg-pill").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.activityFilter = btn.dataset.filter || "all";
-      $$("#activity-filter-pills .seg-pill").forEach((b) =>
-        b.classList.toggle("active", b === btn)
-      );
-      state.lastActivityRenderKey = "";
-      renderActivityLog(state.latestActivity, undefined);
-    });
-  });
+  // Activity feed filter pills removed; all activity items render directly.
 }

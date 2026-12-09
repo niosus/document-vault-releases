@@ -5,6 +5,7 @@ import { loadSettingsIntoForm } from "./settings.js";
 import { $, $$, state } from "./state.js";
 import { prefersReducedMotion } from "./utils.js";
 import { loadVaultDocuments } from "./vault_grid.js";
+import { updateVirtualGridWindow } from "./vault_virtual_grid.js";
 
 export function navigateToVaultDocument({ documentId = null, category = "", vaultRelPath = "" } = {}) {
   state.vaultCategory = category || "";
@@ -185,6 +186,7 @@ export function switchTab(tabName) {
 
   if (tabName === "review") loadReviewQueue();
   if (tabName === "vault") {
+    updateVirtualGridWindow();
     const hasRenderedDocs = state.vaultDocs.length > 0;
     const hasPendingHighlight = Boolean(state.vaultHighlightDocId || state.vaultHighlightRelPath);
     if (!wasVaultActive && !hasRenderedDocs) {
