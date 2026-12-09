@@ -1,24 +1,37 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-09T10:37:00Z",
+  "generated_at": "2026-12-09T20:42:51Z",
   "repo": "niosus/document-vault-releases",
   "releases_url": "https://github.com/niosus/document-vault-releases/releases",
   "appcast_url": "https://document-vault.app/appcast.xml",
   "latest": {
-    "version": "0.3.14",
-    "tag": "v0.3.14",
-    "title": "Document Vault v0.3.14",
+    "version": "0.3.21",
+    "tag": "v0.3.21",
+    "title": "Document Vault v0.3.21",
     "prerelease": false,
     "signed": true,
-    "published_at": "2026-12-09T08:17:12Z",
-    "dmg_name": "Document-Vault-0.3.14-arm64.dmg",
-    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.3.14/Document-Vault-0.3.14-arm64.dmg",
-    "size_bytes": 376158663,
-    "notes": "Document Vault v0.3.14 is a signed, notarized Apple Silicon release that turns messy PDFs and photo scans into a clean, searchable Finder archive\u2014100% locally on your Mac.\n\n### On-Device AI Filing\n- **Local MLX Vision models**: Run Gemma 4 models (E2B to 26B-A4B) tuned to your Mac's unified memory, with automatic idle unloading when you're done.\n- **Progressive multi-page scanning**: Extracts dates and clean titles across multi-page PDFs with grounded reliability checks, auto-rotation, and a Review Queue when anything looks uncertain.\n- **Suggested labels without blocking**: Review, rename, or promote AI-suggested labels in a non-blocking bar and Bundle Inspector.\n\n### Plain Finder Folders & Instant Search\n- **Disk-first Finder archive**: Organize documents into plain Finder folders with hierarchical labels (`Parent/Sub-label`) and customizable filename/path templates.\n- **Vault-portable filing rules**: Create deterministic keyword rules and custom AI instructions stored right inside your vault folder.\n- **Instant local search & multi-vault**: Filter and preview thousands of pages in milliseconds, switch between vaults, and batch-reclassify or edit existing files.\n\n### Native macOS Experience\n- **Signed, notarized & auto-updating**: Launches cleanly with Gatekeeper and receives seamless in-app updates via Sparkle 2.\n- **Drop intake & folder watcher**: Drag and drop files directly onto the window or watch your scanner's Incoming folder automatically.\n- **Free 30-document trial**: Process up to 30 documents free (deleting a document frees its slot; pre-existing Finder files stay unlimited), with light and dark themes.",
-    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.3.14"
+    "published_at": "2026-12-09T20:42:41Z",
+    "dmg_name": "Document-Vault-0.3.21-arm64.dmg",
+    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.3.21/Document-Vault-0.3.21-arm64.dmg",
+    "size_bytes": 381848036,
+    "notes": "Document Vault v0.3.21 introduces a streamlined Action Needed review stepper, smarter fallback category reasoning, AI-guided filing rules, virtualized Vault scrolling for large archives, and cleaner Undated folder organization.\n\n### Faster Review & Verification\n- **Unified Action Needed stepper**: Walk through pending scans and flagged documents in one focused **Review & Verify** modal with keyboard shortcuts, 1-click **Confirm & Verify** / **Approve & File**, and **Mark All Verified\u2026**\u2014collapsing cleanly to an **All clear** bar when nothing needs attention.\n- **In-place custom labels & viewer return**: Enter a **+ Custom label\u2026** directly inside Action Needed and Document Edit modals, apply AI-suggested labels with one click, and return seamlessly to your active review modal when closing the full document viewer.\n- **Undated folders & 1-click migration**: Undated documents now file under `Undated` instead of `Unknown Year`, with a 1-click **Migrate to Undated** action for existing vaults and preserved verification state for intentionally undated files.\n\n### Smarter AI Categorization & Rules\n- **\u201cOther\u201d fallback reasoning**: When a scan initially classifies as `Other`, a dedicated second-pass check re-evaluates whether an existing category or suggested new label fits better, temporarily escalating reasoning when needed.\n- **Plain-English AI filing rules**: Replace fragile keyword matching with multi-line natural-language filing rules and a live AI prompt preview, while normalizing suggested folder labels to Title Case.\n\n### Smoother Performance & Polish\n- **Virtualized Vault grid scrolling**: Row-virtualized grid rendering keeps scrolling crisp and responsive across thousands of archived documents.\n- **Engineered in Switzerland & website updates**: Added an **Engineered in Switzerland** badge to the app and website footers, alongside cleaner release notes and release-synced live demos on `document-vault.app`.",
+    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.3.21"
   },
   "prerelease": null,
   "history": [
+    {
+      "version": "0.3.21",
+      "tag": "v0.3.21",
+      "title": "Document Vault v0.3.21",
+      "prerelease": false,
+      "signed": true,
+      "published_at": "2026-12-09T20:42:41Z",
+      "dmg_name": "Document-Vault-0.3.21-arm64.dmg",
+      "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.3.21/Document-Vault-0.3.21-arm64.dmg",
+      "size_bytes": 381848036,
+      "notes": "Document Vault v0.3.21 introduces a streamlined Action Needed review stepper, smarter fallback category reasoning, AI-guided filing rules, virtualized Vault scrolling for large archives, and cleaner Undated folder organization.\n\n### Faster Review & Verification\n- **Unified Action Needed stepper**: Walk through pending scans and flagged documents in one focused **Review & Verify** modal with keyboard shortcuts, 1-click **Confirm & Verify** / **Approve & File**, and **Mark All Verified\u2026**\u2014collapsing cleanly to an **All clear** bar when nothing needs attention.\n- **In-place custom labels & viewer return**: Enter a **+ Custom label\u2026** directly inside Action Needed and Document Edit modals, apply AI-suggested labels with one click, and return seamlessly to your active review modal when closing the full document viewer.\n- **Undated folders & 1-click migration**: Undated documents now file under `Undated` instead of `Unknown Year`, with a 1-click **Migrate to Undated** action for existing vaults and preserved verification state for intentionally undated files.\n\n### Smarter AI Categorization & Rules\n- **\u201cOther\u201d fallback reasoning**: When a scan initially classifies as `Other`, a dedicated second-pass check re-evaluates whether an existing category or suggested new label fits better, temporarily escalating reasoning when needed.\n- **Plain-English AI filing rules**: Replace fragile keyword matching with multi-line natural-language filing rules and a live AI prompt preview, while normalizing suggested folder labels to Title Case.\n\n### Smoother Performance & Polish\n- **Virtualized Vault grid scrolling**: Row-virtualized grid rendering keeps scrolling crisp and responsive across thousands of archived documents.\n- **Engineered in Switzerland & website updates**: Added an **Engineered in Switzerland** badge to the app and website footers, alongside cleaner release notes and release-synced live demos on `document-vault.app`.",
+      "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.3.21"
+    },
     {
       "version": "0.3.14",
       "tag": "v0.3.14",

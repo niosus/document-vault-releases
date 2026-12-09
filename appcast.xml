@@ -3,6 +3,29 @@
   <channel>
     <title>Document Vault</title>
     <item>
+      <title>Version 0.3.21</title>
+      <pubDate>Wed, 09 Dec 2026 20:29:48 +0000</pubDate>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description>&lt;p&gt;Document Vault v0.3.21 introduces a streamlined Action Needed review stepper, smarter fallback category reasoning, AI-guided filing rules, virtualized Vault scrolling for large archives, and cleaner Undated folder organization.&lt;/p&gt;
+&lt;h3&gt;Faster Review &amp;amp; Verification&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Unified Action Needed stepper&lt;/strong&gt;: Walk through pending scans and flagged documents in one focused &lt;strong&gt;Review &amp;amp; Verify&lt;/strong&gt; modal with keyboard shortcuts, 1-click &lt;strong&gt;Confirm &amp;amp; Verify&lt;/strong&gt; / &lt;strong&gt;Approve &amp;amp; File&lt;/strong&gt;, and &lt;strong&gt;Mark All Verified…&lt;/strong&gt;—collapsing cleanly to an &lt;strong&gt;All clear&lt;/strong&gt; bar when nothing needs attention.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;In-place custom labels &amp;amp; viewer return&lt;/strong&gt;: Enter a &lt;strong&gt;+ Custom label…&lt;/strong&gt; directly inside Action Needed and Document Edit modals, apply AI-suggested labels with one click, and return seamlessly to your active review modal when closing the full document viewer.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Undated folders &amp;amp; 1-click migration&lt;/strong&gt;: Undated documents now file under &lt;code&gt;Undated&lt;/code&gt; instead of &lt;code&gt;Unknown Year&lt;/code&gt;, with a 1-click &lt;strong&gt;Migrate to Undated&lt;/strong&gt; action for existing vaults and preserved verification state for intentionally undated files.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Smarter AI Categorization &amp;amp; Rules&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;“Other” fallback reasoning&lt;/strong&gt;: When a scan initially classifies as &lt;code&gt;Other&lt;/code&gt;, a dedicated second-pass check re-evaluates whether an existing category or suggested new label fits better, temporarily escalating reasoning when needed.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Plain-English AI filing rules&lt;/strong&gt;: Replace fragile keyword matching with multi-line natural-language filing rules and a live AI prompt preview, while normalizing suggested folder labels to Title Case.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Smoother Performance &amp;amp; Polish&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Virtualized Vault grid scrolling&lt;/strong&gt;: Row-virtualized grid rendering keeps scrolling crisp and responsive across thousands of archived documents.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Engineered in Switzerland &amp;amp; website updates&lt;/strong&gt;: Added an &lt;strong&gt;Engineered in Switzerland&lt;/strong&gt; badge to the app and website footers, alongside cleaner release notes and release-synced live demos on &lt;code&gt;document-vault.app&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;</description>
+      <enclosure url="https://github.com/niosus/document-vault-releases/releases/download/v0.3.21/Document-Vault-0.3.21-arm64.dmg" sparkle:version="0.3.21" sparkle:shortVersionString="0.3.21" length="381848036" type="application/octet-stream" sparkle:edSignature="8XRdboBxehgPAZUMNOfJZ6e4ntqmadndzbmyv9V/gIhlIiEH28TSARPSJ2ODFrMdQqT13wETLb417bWBW7rXCA==" />
+    </item>
+    <item>
       <title>Version 0.3.14</title>
       <pubDate>Wed, 09 Dec 2026 08:14:53 +0000</pubDate>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
