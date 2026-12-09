@@ -14,6 +14,11 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
+try:
+    from scripts.generate_appcast import markdown_to_sparkle_html
+except ImportError:
+    from generate_appcast import markdown_to_sparkle_html  # type: ignore[import-not-found,no-redef]
+
 DEFAULT_RELEASES_REPO = "niosus/document-vault-releases"
 DEFAULT_CUSTOM_DOMAIN = "document-vault.app"
 SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
@@ -140,7 +145,7 @@ def build_latest_payload(
     releases: list[dict[str, Any]],
     *,
     repo: str = DEFAULT_RELEASES_REPO,
-    history_limit: int = 6,
+    history_limit: int = 20,
     generated_at: str | None = None,
     site_url: str | None = None,
     cname_path: Path | None = None,
@@ -202,20 +207,20 @@ def _find_appcast_asset_url(releases: list[dict[str, Any]]) -> str | None:
 
 
 def reconcile_appcast_xml(xml_text: str, releases: list[dict[str, Any]]) -> str:
-    """Drop broken ERROR signatures and align item <sparkle:channel> tags with GitHub release flags."""
+    """Drop broken/removed items and align <sparkle:channel> and <description> with GitHub releases."""
     root = ET.fromstring(xml_text)
     channel_el = root.find("channel")
     if channel_el is None:
         raise ValueError("Invalid appcast.xml: missing <channel> element.")
 
-    prerelease_by_version: dict[str, bool] = {}
+    releases_by_version: dict[str, dict[str, Any]] = {}
     for rel in releases:
         if not isinstance(rel, dict) or rel.get("draft"):
             continue
         tag = str(rel.get("tag_name") or "").strip()
         ver = tag.lstrip("v")
         if ver:
-            prerelease_by_version[ver] = bool(rel.get("prerelease"))
+            releases_by_version[ver] = rel
 
     chan_tag = f"{{{SPARKLE_NS}}}channel"
     short_attr = f"{{{SPARKLE_NS}}}shortVersionString"
@@ -229,8 +234,13 @@ def reconcile_appcast_xml(xml_text: str, releases: list[dict[str, Any]]) -> str:
             continue
 
         short_ver = enc.attrib.get(short_attr, "").strip() if enc is not None else ""
-        if short_ver and short_ver in prerelease_by_version:
-            is_pre = prerelease_by_version[short_ver]
+        if releases_by_version and (not short_ver or short_ver not in releases_by_version):
+            channel_el.remove(item)
+            continue
+
+        if short_ver and short_ver in releases_by_version:
+            rel = releases_by_version[short_ver]
+            is_pre = bool(rel.get("prerelease"))
             existing_chan = item.find(chan_tag)
             if is_pre:
                 if existing_chan is None:
@@ -238,6 +248,13 @@ def reconcile_appcast_xml(xml_text: str, releases: list[dict[str, Any]]) -> str:
                 existing_chan.text = "prerelease"
             elif existing_chan is not None:
                 item.remove(existing_chan)
+
+            cleaned_notes = clean_release_notes(str(rel.get("body") or ""))
+            if cleaned_notes:
+                desc_el = item.find("description")
+                if desc_el is None:
+                    desc_el = ET.SubElement(item, "description")
+                desc_el.text = markdown_to_sparkle_html(cleaned_notes)
 
     ET.indent(root, space="  ")
     body = ET.tostring(root, encoding="unicode", xml_declaration=False)
@@ -318,8 +335,8 @@ def main() -> int:
     parser.add_argument(
         "--history-limit",
         type=int,
-        default=6,
-        help="Number of recent releases to include in history (default: 6)",
+        default=20,
+        help="Number of recent releases to include in history (default: 20)",
     )
     parser.add_argument(
         "--site-url",

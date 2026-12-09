@@ -19,6 +19,8 @@
 
   let currentPayload = null;
   let activeReleaseTab = "latest";
+  let showPrereleases = false;
+  let activeDemoVersion = "";
 
   function $(id) {
     return document.getElementById(id);
@@ -230,17 +232,52 @@
     winThemeBtn.textContent = current === "dark" ? "Preview: Dark" : "Preview: Light";
   }
 
+  function sanitizeVersion(raw) {
+    const cleaned = String(raw || "").trim().replace(/^v/i, "");
+    return /^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$/.test(cleaned) ? cleaned : "";
+  }
+
+  function buildDemoIframeSrc(theme) {
+    const resolved = theme === "dark" ? "dark" : "light";
+    const base = `./demo/index.html?theme=${resolved}`;
+    return activeDemoVersion ? `${base}&version=${encodeURIComponent(activeDemoVersion)}` : base;
+  }
+
+  function syncDemoVersion(version) {
+    const clean = sanitizeVersion(version);
+    if (!clean) return;
+    activeDemoVersion = clean;
+    const iframe = $("live-demo-iframe");
+    if (!iframe) return;
+    try {
+      const ctrl = iframe.contentWindow && iframe.contentWindow.__dvDemoControl;
+      if (ctrl && typeof ctrl.setVersion === "function") {
+        ctrl.setVersion(clean);
+      }
+    } catch {
+      // ignore cross-origin or uninitialized iframe
+    }
+  }
+
   function initShowcase() {
     const iframe = $("live-demo-iframe");
     if (!iframe) return;
 
     // Open the embedded preview in the exact same resolved color scheme as the website
     const hostTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    iframe.setAttribute("src", `./demo/index.html?theme=${hostTheme}`);
+    iframe.setAttribute("src", buildDemoIframeSrc(hostTheme));
     updateWinThemeBtnLabel(iframe);
 
     iframe.addEventListener("load", () => {
       updateWinThemeBtnLabel(iframe);
+      try {
+        const ctrl = iframe.contentWindow && iframe.contentWindow.__dvDemoControl;
+        if (ctrl && activeDemoVersion && typeof ctrl.setVersion === "function") {
+          ctrl.setVersion(activeDemoVersion);
+        }
+      } catch {
+        // ignore if inaccessible
+      }
       // Keep the chrome label synced if the user toggles the app's own topbar theme buttons inside the iframe
       try {
         const doc = iframe.contentDocument;
@@ -271,7 +308,7 @@
         } catch {
           // fallback below
         }
-        iframe.setAttribute("src", `./demo/index.html?theme=${next}`);
+        iframe.setAttribute("src", buildDemoIframeSrc(next));
       });
     }
 
@@ -288,7 +325,7 @@
         } catch {
           // fallback below
         }
-        iframe.setAttribute("src", `./demo/index.html?theme=${current}`);
+        iframe.setAttribute("src", buildDemoIframeSrc(current));
       });
     }
   }
@@ -350,7 +387,32 @@
     });
   }
 
-  function buildMetaLine(latest, prerelease) {
+  function hasSignedStableRelease(payload) {
+    const latest = payload && payload.latest;
+    return Boolean(latest && latest.dmg_url && latest.signed !== false);
+  }
+
+  function hasAnyPrereleaseBuild(payload) {
+    const prerelease = payload && payload.prerelease;
+    const history = payload && Array.isArray(payload.history) ? payload.history : [];
+    return Boolean(prerelease || history.some((item) => item && item.prerelease));
+  }
+
+  function extractNotesSummary(rawText) {
+    const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      if (/^#{1,6}\s+/.test(line)) continue;
+      if (/^(?:---+|\*\*\*+|___+)$/.test(line)) continue;
+      const clean = line.replace(/^[-*•]\s+/, "").trim();
+      if (!clean) continue;
+      return clean.length > 200 ? `${clean.slice(0, 199).trimEnd()}…` : clean;
+    }
+    return "";
+  }
+
+  function buildMetaLine(latest, prerelease, { includePrerelease = true } = {}) {
     const metaEl = $("download-meta");
     if (!metaEl) return;
     clearEl(metaEl);
@@ -368,7 +430,7 @@
       chips.push("Signed stable release coming soon");
     }
 
-    if (prerelease) {
+    if (prerelease && includePrerelease) {
       const sz = formatBytes(prerelease.size_bytes);
       const label = sz
         ? `Preview v${prerelease.version} (${sz})`
@@ -429,9 +491,43 @@
 
     body.appendChild(top);
 
-    const notesBox = createEl("div", "release-notes-box");
-    renderNotesSafe(notesBox, rel.notes);
-    body.appendChild(notesBox);
+    const rawNotes = String(rel.notes || "").trim();
+    if (rawNotes) {
+      const summaryBar = createEl("div", "release-summary-bar");
+      const summaryText = extractNotesSummary(rawNotes) || "Release highlights available.";
+      const summaryEl = createEl("p", "release-summary-text");
+      appendInlineMarkdownSafe(summaryEl, summaryText);
+      summaryBar.appendChild(summaryEl);
+
+      const toggleBtn = createEl("button", "btn btn-ghost btn-sm release-notes-toggle", "Release notes ▾");
+      toggleBtn.setAttribute("type", "button");
+      toggleBtn.setAttribute("aria-expanded", "false");
+      summaryBar.appendChild(toggleBtn);
+      body.appendChild(summaryBar);
+
+      const notesBox = createEl("div", "release-notes-box hidden");
+      renderNotesSafe(notesBox, rawNotes);
+      body.appendChild(notesBox);
+
+      toggleBtn.addEventListener("click", () => {
+        const opening = notesBox.classList.contains("hidden");
+        notesBox.classList.toggle("hidden", !opening);
+        toggleBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+        toggleBtn.textContent = opening ? "Hide release notes ▴" : "Release notes ▾";
+      });
+    } else {
+      body.appendChild(createEl("p", "release-empty-notes", "No release notes provided for this build."));
+    }
+
+    if (rel.signed === false) {
+      body.appendChild(
+        createEl(
+          "p",
+          "release-unsigned-note",
+          "Unsigned preview build: on first launch, open System Settings → Privacy & Security and click Open Anyway."
+        )
+      );
+    }
   }
 
   function renderReleaseHistory(history) {
@@ -439,15 +535,26 @@
     if (!body) return;
     clearEl(body);
 
-    if (!Array.isArray(history) || history.length === 0) {
+    const data = currentPayload || {};
+    const hasSignedStable = hasSignedStableRelease(data);
+    const allItems = Array.isArray(history) ? history : [];
+    const visibleHistory =
+      hasSignedStable && !showPrereleases ? allItems.filter((item) => item && !item.prerelease) : allItems;
+
+    if (visibleHistory.length === 0) {
       const empty = createEl("div", "release-notes-box");
-      empty.appendChild(createEl("p", "", "No published releases found yet."));
+      const msg =
+        allItems.length > 0
+          ? 'No stable releases found yet. Click "Show pre-releases" to inspect preview builds.'
+          : "No published releases found yet.";
+      empty.appendChild(createEl("p", "", msg));
       body.appendChild(empty);
       return;
     }
 
     const list = createEl("div", "history-list");
-    for (const item of history) {
+    for (const item of visibleHistory) {
+      const entry = createEl("div", "history-entry");
       const row = createEl("div", "history-row");
       const main = createEl("div", "history-main");
       main.appendChild(createEl("strong", "", `v${item.version}`));
@@ -464,31 +571,82 @@
       if (info) main.appendChild(createEl("span", "history-meta", info));
       row.appendChild(main);
 
+      const actions = createEl("div", "history-actions");
+      const rawNotes = String(item.notes || "").trim();
+      let notesBtn = null;
+      if (rawNotes) {
+        notesBtn = createEl("button", "btn btn-ghost btn-sm history-notes-toggle", "Release notes ▾");
+        notesBtn.setAttribute("type", "button");
+        notesBtn.setAttribute("aria-expanded", "false");
+        actions.appendChild(notesBtn);
+      }
+
       if (item.dmg_url) {
         const link = createEl("a", "btn btn-ghost btn-sm", "Download .dmg");
         link.setAttribute("href", item.dmg_url);
-        row.appendChild(link);
+        actions.appendChild(link);
       }
-      list.appendChild(row);
+      row.appendChild(actions);
+      entry.appendChild(row);
+
+      if (rawNotes && notesBtn) {
+        const panel = createEl("div", "history-notes-panel hidden");
+        const notesBox = createEl("div", "release-notes-box");
+        renderNotesSafe(notesBox, rawNotes);
+        panel.appendChild(notesBox);
+        entry.appendChild(panel);
+
+        notesBtn.addEventListener("click", () => {
+          const opening = panel.classList.contains("hidden");
+          panel.classList.toggle("hidden", !opening);
+          notesBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+          notesBtn.textContent = opening ? "Hide notes ▴" : "Release notes ▾";
+        });
+      }
+
+      list.appendChild(entry);
     }
     body.appendChild(list);
   }
 
+  function syncPrereleaseControls() {
+    const data = currentPayload || {};
+    const hasSignedStable = hasSignedStableRelease(data);
+    const hasAnyPrerelease = hasAnyPrereleaseBuild(data);
+    const prerelease = data.prerelease || null;
+
+    const toggleBtn = $("btn-toggle-prereleases");
+    if (toggleBtn) {
+      toggleBtn.classList.toggle("hidden", !(hasSignedStable && hasAnyPrerelease));
+      toggleBtn.setAttribute("aria-pressed", showPrereleases ? "true" : "false");
+      toggleBtn.textContent = showPrereleases ? "Hide pre-releases" : "Show pre-releases";
+    }
+
+    const preTabBtn = document.querySelector('[data-release-tab="prerelease"]');
+    if (preTabBtn) {
+      const showTab = Boolean(prerelease && (showPrereleases || !hasSignedStable));
+      preTabBtn.classList.toggle("hidden", !showTab);
+    }
+  }
+
   function renderReleaseTab(tabKey) {
-    activeReleaseTab = tabKey;
+    const data = currentPayload || {};
+    const hasSignedStable = hasSignedStableRelease(data);
+    const nextTab = tabKey === "prerelease" && hasSignedStable && !showPrereleases ? "latest" : tabKey;
+    activeReleaseTab = nextTab;
+
     document.querySelectorAll(".release-tab").forEach((btn) => {
-      const active = btn.dataset.releaseTab === tabKey;
+      const active = btn.dataset.releaseTab === nextTab;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    const data = currentPayload || {};
-    if (tabKey === "latest") {
+    if (nextTab === "latest") {
       renderReleaseDetail(
         data.latest || null,
         "Stable signed & notarized release is coming soon. Switch to the Pre-release tab to try the latest preview build."
       );
-    } else if (tabKey === "prerelease") {
+    } else if (nextTab === "prerelease") {
       renderReleaseDetail(
         data.prerelease || null,
         "No active pre-release build is currently posted."
@@ -502,6 +660,9 @@
     currentPayload = payload || {};
     const latest = currentPayload.latest || null;
     const prerelease = currentPayload.prerelease || null;
+    const hasSignedStable = hasSignedStableRelease(currentPayload);
+    const hasAnyPrerelease = hasAnyPrereleaseBuild(currentPayload);
+    showPrereleases = !hasSignedStable && hasAnyPrerelease;
 
     const releasesUrl = currentPayload.releases_url || DEFAULT_RELEASES_URL;
     const appcastUrl = currentPayload.appcast_url || DEFAULT_APPCAST_URL;
@@ -552,10 +713,10 @@
       );
     }
 
-    // Secondary Pre-release buttons
+    // Secondary Pre-release buttons: hidden in hero whenever a signed stable release exists
     const preBtn = $("btn-prerelease-download");
     const preBottomBtn = $("btn-bottom-prerelease");
-    if (prerelease && prerelease.dmg_url) {
+    if (!hasSignedStable && prerelease && prerelease.dmg_url) {
       const sizeStr = formatBytes(prerelease.size_bytes);
       setActiveDownloadButton(
         preBtn,
@@ -582,16 +743,23 @@
       if (preBottomBtn) preBottomBtn.classList.add("hidden");
     }
 
-    buildMetaLine(latest, prerelease);
+    buildMetaLine(latest, prerelease, { includePrerelease: !hasSignedStable });
 
-    // Show Gatekeeper helper whenever an unsigned build is offered
-    const hasUnsignedOffer = Boolean(
-      (latest && latest.signed === false) || (prerelease && prerelease.signed === false)
-    );
+    // Only show hero Gatekeeper helper when no signed stable release is available and an unsigned build is offered
+    const hasHeroUnsignedOffer =
+      !hasSignedStable &&
+      Boolean((latest && latest.signed === false) || (prerelease && prerelease.signed === false));
     const gatekeeper = $("gatekeeper-banner");
     if (gatekeeper) {
-      gatekeeper.classList.toggle("hidden", !hasUnsignedOffer);
+      gatekeeper.classList.toggle("hidden", !hasHeroUnsignedOffer);
     }
+
+    const demoVersion = (latest && latest.version) || (prerelease && prerelease.version) || "";
+    if (demoVersion) {
+      syncDemoVersion(demoVersion);
+    }
+
+    syncPrereleaseControls();
 
     // Default tab: Latest if available, otherwise Pre-release if available
     const defaultTab = !latest && prerelease ? "prerelease" : "latest";
@@ -790,6 +958,15 @@
     document.querySelectorAll(".release-tab").forEach((btn) => {
       btn.addEventListener("click", () => renderReleaseTab(btn.dataset.releaseTab || "latest"));
     });
+    const toggleBtn = $("btn-toggle-prereleases");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        showPrereleases = !showPrereleases;
+        syncPrereleaseControls();
+        const nextTab = !showPrereleases && activeReleaseTab === "prerelease" ? "latest" : activeReleaseTab;
+        renderReleaseTab(nextTab);
+      });
+    }
   }
 
   function boot() {
@@ -807,9 +984,11 @@
     applyReleasePayload,
     applyTheme,
     detectPreferredCurrency,
+    extractNotesSummary,
     formatBytes,
     formatCurrencyAmount,
     renderReleaseTab,
+    syncDemoVersion,
   };
 
   if (document.readyState === "loading") {

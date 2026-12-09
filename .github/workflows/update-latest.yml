@@ -7,11 +7,8 @@ on:
       - edited
       - deleted
       - prereleased
+      - released
   workflow_dispatch:
-
-concurrency:
-  group: update-latest-json-${{ github.repository }}
-  cancel-in-progress: false
 
 permissions:
   contents: write

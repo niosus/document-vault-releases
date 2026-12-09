@@ -807,11 +807,30 @@ a:focus-visible {
 
 .releases-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-subtle);
+}
+
+.btn-prerelease-reveal {
+  border: none;
+  background: transparent;
+  padding: 4px 6px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.btn-prerelease-reveal:hover {
+  color: var(--text);
+  background: var(--surface-alt);
 }
 
 .release-tabs {
@@ -913,6 +932,45 @@ a:focus-visible {
   color: var(--muted);
 }
 
+.release-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-bottom: 10px;
+}
+
+.release-summary-text {
+  margin: 0;
+  flex: 1 1 320px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.release-notes-toggle,
+.history-notes-toggle {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.release-empty-notes {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.release-unsigned-note {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn);
+  font-size: 0.8rem;
+}
+
 .release-notes-box ul {
   margin: 6px 0 0;
   padding-left: 18px;
@@ -932,6 +990,13 @@ a:focus-visible {
   gap: 8px;
 }
 
+.history-entry {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
 .history-row {
   display: flex;
   flex-wrap: wrap;
@@ -939,8 +1004,23 @@ a:focus-visible {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+}
+
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.history-notes-panel {
+  padding: 0 14px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.history-notes-panel .release-notes-box {
+  margin-top: 10px;
   background: var(--surface-subtle);
 }
 
@@ -1052,5 +1132,16 @@ a:focus-visible {
   }
   .privacy-strip {
     justify-content: flex-start;
+  }
+  .releases-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .release-summary-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .history-row {
+    align-items: flex-start;
   }
 }

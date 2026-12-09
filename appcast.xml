@@ -6,62 +6,26 @@
       <title>Version 0.3.14</title>
       <pubDate>Wed, 09 Dec 2026 08:14:53 +0000</pubDate>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;p&gt;Document Vault v0.3.14 includes all changes merged since v0.3.9.&lt;/p&gt;
-&lt;h3&gt;Upgrade standalone bundled pip&amp;gt;=25.0 before installing dependencies (#27)&lt;/h3&gt;
+      <description>&lt;p&gt;Document Vault v0.3.14 is a signed, notarized Apple Silicon release that turns messy PDFs and photo scans into a clean, searchable Finder archive—100% locally on your Mac.&lt;/p&gt;
+&lt;h3&gt;On-Device AI Filing&lt;/h3&gt;
 &lt;ul&gt;
-  &lt;li&gt;&lt;strong&gt;Fix standalone packaging failure (`InvalidVersion: &amp;#x27;stt&amp;#x27;`)&lt;/strong&gt;: Upgraded bundled &lt;code&gt;pip&amp;gt;=25.0&lt;/code&gt; in &lt;code&gt;scripts/build_macos_app.sh&lt;/code&gt; before installing &lt;code&gt;Contents/Resources/app&lt;/code&gt;. The &lt;code&gt;python-build-standalone&lt;/code&gt; tarball ships &lt;code&gt;pip 24.3.1&lt;/code&gt; (&lt;code&gt;packaging &amp;lt; 24.2&lt;/code&gt;), which misparses &lt;code&gt;mlx-audio 0.6.10&lt;/code&gt;&amp;#x27;s &lt;code&gt;extra == &amp;quot;v2a&amp;quot;&lt;/code&gt; marker as PEP 440 version &lt;code&gt;2a0&lt;/code&gt; and crashes when evaluating &lt;code&gt;extra == &amp;quot;stt&amp;quot;&lt;/code&gt;.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Tests &amp;amp; version bump&lt;/strong&gt;: Added &lt;code&gt;test_build_macos_app_upgrades_standalone_pip_before_app_install&lt;/code&gt; in &lt;code&gt;tests/test_macos_app_bundle.py&lt;/code&gt; and bumped app version to &lt;code&gt;0.3.14&lt;/code&gt;.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Local MLX Vision models&lt;/strong&gt;: Run Gemma 4 models (E2B to 26B-A4B) tuned to your Mac&amp;#x27;s unified memory, with automatic idle unloading when you&amp;#x27;re done.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Progressive multi-page scanning&lt;/strong&gt;: Extracts dates and clean titles across multi-page PDFs with grounded reliability checks, auto-rotation, and a Review Queue when anything looks uncertain.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Suggested labels without blocking&lt;/strong&gt;: Review, rename, or promote AI-suggested labels in a non-blocking bar and Bundle Inspector.&lt;/li&gt;
 &lt;/ul&gt;
-&lt;h3&gt;Auto-assemble release notes from PRs/git, drop --channel, and stabilize visual tests (#26)&lt;/h3&gt;
+&lt;h3&gt;Plain Finder Folders &amp;amp; Instant Search&lt;/h3&gt;
 &lt;ul&gt;
-  &lt;li&gt;&lt;strong&gt;Automatic PR &amp;amp; git release notes&lt;/strong&gt;: Added &lt;code&gt;scripts/generate_release_notes.py&lt;/code&gt; to detect the previous release tag on &lt;code&gt;--releases-repo&lt;/code&gt;, walk commits since that release, extract user-facing &lt;code&gt;## Summary&lt;/code&gt; bullets from merged PRs (falling back cleanly to local git history if offline), and output structured Markdown.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Explicit signed release CLI without defaults&lt;/strong&gt;: Updated &lt;code&gt;scripts/cut_signed_release.sh&lt;/code&gt; to require &lt;code&gt;--name&lt;/code&gt;, &lt;code&gt;--team-id&lt;/code&gt;, &lt;code&gt;--notary-profile&lt;/code&gt;, and &lt;code&gt;--releases-repo&lt;/code&gt; explicitly on the command line, auto-generate release notes via &lt;code&gt;scripts/generate_release_notes.py&lt;/code&gt;, and replace the required &lt;code&gt;--channel&lt;/code&gt; flag with an optional &lt;code&gt;--prerelease&lt;/code&gt; flag.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Offline-safe Playwright visual tests&lt;/strong&gt;: Added &lt;code&gt;_install_offline_external_routes()&lt;/code&gt; in &lt;code&gt;tests/visual/conftest.py&lt;/code&gt; so non-localhost requests (such as &lt;code&gt;https://cdn.jsdelivr.net/...&lt;/code&gt;) are stubbed locally instead of causing intermittent &lt;code&gt;net::ERR_CONNECTION_RESET&lt;/code&gt; failures.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Website inline Markdown rendering&lt;/strong&gt;: Updated &lt;code&gt;renderNotesSafe()&lt;/code&gt; in &lt;code&gt;site/app.js&lt;/code&gt; to safely render inline &lt;code&gt;code&lt;/code&gt;, &lt;code&gt;**bold**&lt;/code&gt;, and &lt;code&gt;*italic*&lt;/code&gt; spans without &lt;code&gt;innerHTML&lt;/code&gt;.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Tests &amp;amp; version bump&lt;/strong&gt;: Added unit coverage for &lt;code&gt;scripts/generate_release_notes.py&lt;/code&gt; and &lt;code&gt;scripts/cut_signed_release.sh&lt;/code&gt;, and bumped app version to &lt;code&gt;0.3.13&lt;/code&gt;.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Disk-first Finder archive&lt;/strong&gt;: Organize documents into plain Finder folders with hierarchical labels (&lt;code&gt;Parent/Sub-label&lt;/code&gt;) and customizable filename/path templates.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Vault-portable filing rules&lt;/strong&gt;: Create deterministic keyword rules and custom AI instructions stored right inside your vault folder.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Instant local search &amp;amp; multi-vault&lt;/strong&gt;: Filter and preview thousands of pages in milliseconds, switch between vaults, and batch-reclassify or edit existing files.&lt;/li&gt;
 &lt;/ul&gt;
-&lt;h3&gt;Format Sparkle HTML release notes and add signed release runner (#25)&lt;/h3&gt;
+&lt;h3&gt;Native macOS Experience&lt;/h3&gt;
 &lt;ul&gt;
-  &lt;li&gt;&lt;strong&gt;Sparkle 2 HTML release notes&lt;/strong&gt;: Added &lt;code&gt;markdown_to_sparkle_html()&lt;/code&gt; in &lt;code&gt;scripts/generate_appcast.py&lt;/code&gt; so Markdown headings, lists, paragraphs, links, inline code, and bold/italics render as structured semantic HTML inside &lt;code&gt;appcast.xml&lt;/code&gt; &lt;code&gt;&amp;lt;description&amp;gt;&lt;/code&gt; instead of collapsed raw Markdown.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Release script improvements&lt;/strong&gt;: Added &lt;code&gt;--notes-file&lt;/code&gt; support to &lt;code&gt;scripts/release.sh&lt;/code&gt; for clean multi-line Markdown changelogs.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Signed release runner&lt;/strong&gt;: Added &lt;code&gt;scripts/cut_signed_release.sh&lt;/code&gt; accepting Developer Name and Team ID to pre-check Keychain &lt;code&gt;Developer ID Application&lt;/code&gt;, &lt;code&gt;xcrun notarytool&lt;/code&gt;, and Sparkle EdDSA keys, run full verification, assemble &lt;code&gt;v0.3.12&lt;/code&gt; release notes from PRs #23 and #24, run &lt;code&gt;release.sh --standalone&lt;/code&gt;, and strictly verify &lt;code&gt;codesign --deep --strict&lt;/code&gt;, &lt;code&gt;stapler&lt;/code&gt;, &lt;code&gt;spctl&lt;/code&gt;, and &lt;code&gt;appcast.xml&lt;/code&gt;.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Version bump &amp;amp; demo sync&lt;/strong&gt;: Bumped app version to &lt;code&gt;0.3.12&lt;/code&gt; in &lt;code&gt;app/__init__.py&lt;/code&gt;, &lt;code&gt;pyproject.toml&lt;/code&gt;, and &lt;code&gt;site/demo/demo-server.js&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Fix modal backdrop blur delay on open and close (#24)&lt;/h3&gt;
-&lt;ul&gt;
-  &lt;li&gt;Remove &lt;code&gt;opacity&lt;/code&gt; entry/exit animations (&lt;code&gt;fadeIn&lt;/code&gt; / &lt;code&gt;fadeOut&lt;/code&gt;) from &lt;code&gt;.modal&lt;/code&gt; and &lt;code&gt;.modal.modal-closing&lt;/code&gt; so compositor group isolation no longer suppresses &lt;code&gt;.modal-backdrop&lt;/code&gt; &lt;code&gt;backdrop-filter: blur(6px)&lt;/code&gt; until the 220ms animation completes.&lt;/li&gt;
-  &lt;li&gt;Keep &lt;code&gt;backdrop-filter: blur(6px)&lt;/code&gt; active immediately on &lt;code&gt;.modal-backdrop&lt;/code&gt; while fading &lt;code&gt;background-color&lt;/code&gt; via &lt;code&gt;modalBackdropIn&lt;/code&gt; on open and transitioning blur + scrim out smoothly via &lt;code&gt;modalBackdropOut&lt;/code&gt; on close (with &lt;code&gt;prefers-reduced-motion: reduce&lt;/code&gt; support).&lt;/li&gt;
-  &lt;li&gt;Apply the same fix to &lt;code&gt;.global-drop-overlay&lt;/code&gt; (&lt;code&gt;dropOverlayBgIn&lt;/code&gt; on the backdrop, &lt;code&gt;fadeIn&lt;/code&gt; on &lt;code&gt;.global-drop-card&lt;/code&gt;).&lt;/li&gt;
-  &lt;li&gt;Add regression tests in &lt;code&gt;tests/test_modal_scroll_lock.py&lt;/code&gt; (CSS contract) and &lt;code&gt;tests/visual/test_visual_review_and_viewer.py&lt;/code&gt; (Chromium first-frame blur check).&lt;/li&gt;
-  &lt;li&gt;Bump app version to &lt;code&gt;0.3.11&lt;/code&gt; and sync &lt;code&gt;site/demo/&lt;/code&gt;.&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h3&gt;Multi-page progressive classification, AI introspection UI, and category triage (#23)&lt;/h3&gt;
-&lt;ul&gt;
-  &lt;li&gt;&lt;strong&gt;Multi-page progressive VLM classification&lt;/strong&gt; (&lt;code&gt;app/services/progressive_scanner.py&lt;/code&gt;): scans Page 1 → Last Page → Pages &lt;code&gt;2..N-1&lt;/code&gt; up to &lt;code&gt;max_progressive_pages&lt;/code&gt; (&lt;code&gt;1–12&lt;/code&gt;, default &lt;code&gt;6&lt;/code&gt;) with cumulative multi-image context, partial-document awareness (&lt;code&gt;need_more_pages&lt;/code&gt;, &lt;code&gt;date_evidence&lt;/code&gt;), and &lt;code&gt;vision_detail&lt;/code&gt; (&lt;code&gt;fast&lt;/code&gt;/&lt;code&gt;balanced&lt;/code&gt;/&lt;code&gt;high&lt;/code&gt; mapping to Gemma 4 &lt;code&gt;280&lt;/code&gt;/&lt;code&gt;560&lt;/code&gt;/&lt;code&gt;1120&lt;/code&gt; soft tokens at &lt;code&gt;1536px&lt;/code&gt;).&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Date accuracy &amp;amp; grounding improvements&lt;/strong&gt; (&lt;code&gt;app/vlm_client.py&lt;/code&gt;, &lt;code&gt;app/filer.py&lt;/code&gt;): European &lt;code&gt;DD.MM.YYYY&lt;/code&gt; date swap correction via &lt;code&gt;date_evidence&lt;/code&gt;, deadline vs. document issue date guidance, and &lt;code&gt;DD MMM YY&lt;/code&gt; grounding against &lt;code&gt;all_scanned_text&lt;/code&gt;.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Full AI Reasoning introspection&lt;/strong&gt; (&lt;code&gt;app/static/js/classification_trace.js&lt;/code&gt;, &lt;code&gt;doc_modal.js&lt;/code&gt;, &lt;code&gt;review.js&lt;/code&gt;, &lt;code&gt;app/db.py&lt;/code&gt; schema v4, sidecar &lt;code&gt;meta/&amp;lt;sha256&amp;gt;.json&lt;/code&gt;): stores per-step trace, confidence breakdowns, scanned-page pills (jumping previews), &lt;code&gt;date_evidence&lt;/code&gt;, and model thinking across sidecars, SQLite, Review Queue, and Document Modal.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Category suggestion modes &amp;amp; lightweight text-only triage&lt;/strong&gt; (&lt;code&gt;app/services/triage_service.py&lt;/code&gt;, &lt;code&gt;app/static/js/triage_modal.js&lt;/code&gt;, &lt;code&gt;vault_tags.js&lt;/code&gt;, &lt;code&gt;settings_taxonomy.js&lt;/code&gt;, &lt;code&gt;activity_log.js&lt;/code&gt;):&lt;/li&gt;
-  &lt;li&gt;Vault-portable &lt;code&gt;category_suggestion_mode&lt;/code&gt; (&lt;code&gt;inspect&lt;/code&gt; / &lt;code&gt;auto&lt;/code&gt; / &lt;code&gt;off&lt;/code&gt;) in Settings.&lt;/li&gt;
-  &lt;li&gt;Lightweight batched text-only LLM triage (&lt;code&gt;POST /api/labels/triage&lt;/code&gt;, &lt;code&gt;/api/labels/triage/apply&lt;/code&gt;) inside Bundle Inspector, Settings Category Tree, and automatic mode (protecting rule-matched and &lt;code&gt;manually_categorized&lt;/code&gt; documents).&lt;/li&gt;
-  &lt;li&gt;1-click Undo Move (&lt;code&gt;POST /api/documents/{id}/revert&lt;/code&gt;) in Activity Log and Document Modal, plus per-run Reclassify overrides (&lt;code&gt;thinking_mode&lt;/code&gt;, &lt;code&gt;vision_detail&lt;/code&gt;, &lt;code&gt;max_progressive_pages&lt;/code&gt;).&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Eval harness &amp;amp; Git LFS guardrails&lt;/strong&gt;: expanded &lt;code&gt;scripts/eval_vlm.py&lt;/code&gt; for cumulative vs. multi-turn and vision-token A/B benchmarks, kept &lt;code&gt;tests/example_docs/&lt;/code&gt; gitignored, added &lt;code&gt;*.pdf filter=lfs diff=lfs merge=lfs -text&lt;/code&gt; to &lt;code&gt;.gitattributes&lt;/code&gt;, bumped version to &lt;code&gt;0.3.10&lt;/code&gt;, and updated &lt;code&gt;site/demo/&lt;/code&gt;.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Signed, notarized &amp;amp; auto-updating&lt;/strong&gt;: Launches cleanly with Gatekeeper and receives seamless in-app updates via Sparkle 2.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Drop intake &amp;amp; folder watcher&lt;/strong&gt;: Drag and drop files directly onto the window or watch your scanner&amp;#x27;s Incoming folder automatically.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Free 30-document trial&lt;/strong&gt;: Process up to 30 documents free (deleting a document frees its slot; pre-existing Finder files stay unlimited), with light and dark themes.&lt;/li&gt;
 &lt;/ul&gt;</description>
       <enclosure url="https://github.com/niosus/document-vault-releases/releases/download/v0.3.14/Document-Vault-0.3.14-arm64.dmg" sparkle:version="0.3.14" sparkle:shortVersionString="0.3.14" length="376158663" type="application/octet-stream" sparkle:edSignature="6bpMQ3D3QhxXrZwjHR3AdEaZmEYTWXFUkVxu2g/sGmgniPkNgMJeXGLmlKqjSaHFD4hIC0pt8bZcFpeJJbU8BA==" />
-    </item>
-    <item>
-      <title>Version 0.3.4</title>
-      <pubDate>Mon, 23 Nov 2026 20:33:45 +0000</pubDate>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:channel>prerelease</sparkle:channel>
-      <enclosure url="https://github.com/niosus/document-vault-releases/releases/download/v0.3.4/Document-Vault-0.3.4-arm64-unsigned.dmg" sparkle:version="0.3.4" sparkle:shortVersionString="0.3.4" length="3338841" type="application/octet-stream" />
-    </item>
-    <item>
-      <title>Version 0.2.1</title>
-      <pubDate>Sat, 21 Nov 2026 23:11:49 +0000</pubDate>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:channel>prerelease</sparkle:channel>
-      <description>Enable Sparkle auto-updates via GitHub Pages.</description>
-      <enclosure url="https://github.com/niosus/document-vault-releases/releases/download/v0.2.1/Document-Vault-0.2.1-arm64-unsigned.dmg" sparkle:version="0.2.1" sparkle:shortVersionString="0.2.1" length="368635661" type="application/octet-stream" sparkle:edSignature="w9DHQlaqJsVmE6+2g1S4IwQM3sFmyEmYrUOKMxsiU7eEmvKqXDz1I9wrlYdM7mFFVKRM4SINRbIdalALk6deDQ==" />
     </item>
   </channel>
 </rss>

@@ -370,9 +370,10 @@
           <div class="releases-head">
             <div class="release-tabs" role="tablist" aria-label="Release channel">
               <button class="release-tab is-active" type="button" data-release-tab="latest" role="tab" aria-selected="true">Latest Release</button>
-              <button class="release-tab" type="button" data-release-tab="prerelease" role="tab" aria-selected="false">Pre-release</button>
+              <button class="release-tab hidden" type="button" data-release-tab="prerelease" role="tab" aria-selected="false">Pre-release</button>
               <button class="release-tab" type="button" data-release-tab="history" role="tab" aria-selected="false">History</button>
             </div>
+            <button id="btn-toggle-prereleases" class="btn-prerelease-reveal hidden" type="button" aria-pressed="false">Show pre-releases</button>
           </div>
 
           <div id="release-tab-body" class="release-body">
