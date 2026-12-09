@@ -7,8 +7,11 @@ on:
       - edited
       - deleted
       - prereleased
-      - released
   workflow_dispatch:
+
+concurrency:
+  group: update-latest-json-${{ github.repository }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -30,6 +33,7 @@ jobs:
       - name: Generate latest.json and sync appcast.xml from GitHub Releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONDONTWRITEBYTECODE: "1"
         run: |
           python3 scripts/generate_latest_json.py \
             --repo "${{ github.repository }}" \

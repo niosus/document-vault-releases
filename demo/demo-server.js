@@ -1,7 +1,17 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "0.3.15";
+  const APP_VERSION = "0.3.14";
+
+  function sanitizeDemoVersion(raw) {
+    const cleaned = String(raw || "").trim().replace(/^v/i, "");
+    return /^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$/.test(cleaned) ? cleaned : "";
+  }
+
+  let activeAppVersion =
+    sanitizeDemoVersion(
+      new URLSearchParams((window.location && window.location.search) || "").get("version")
+    ) || APP_VERSION;
   const DEFAULT_CATEGORIES = [
     "Finance",
     "Taxes",
@@ -785,7 +795,7 @@
     const downloaded = Boolean(selectedModelObj && selectedModelObj.downloaded);
     return {
       status: "ok",
-      version: APP_VERSION,
+      version: activeAppVersion,
       setup_completed: true,
       vault_dir: db.settings.vault_dir,
       vault_config_path: `${db.settings.vault_dir}/.document_vault/vault.json`,
@@ -1963,6 +1973,19 @@
     reset() {
       db = createInitialState();
       window.location.reload();
+    },
+    getVersion() {
+      return activeAppVersion;
+    },
+    setVersion(version) {
+      const clean = sanitizeDemoVersion(version);
+      if (!clean) return activeAppVersion;
+      activeAppVersion = clean;
+      if (typeof document.getElementById === "function") {
+        const badge = document.getElementById("app-version-badge");
+        if (badge) badge.textContent = `v${clean}`;
+      }
+      return activeAppVersion;
     },
     getThemeMode() {
       return document.documentElement.dataset.themeMode || "auto";

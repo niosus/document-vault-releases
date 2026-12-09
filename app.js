@@ -259,13 +259,20 @@
     }
   }
 
+  function ensureDemoIframeLoaded() {
+    const iframe = $("live-demo-iframe");
+    if (!iframe) return;
+    if (!iframe.getAttribute("src")) {
+      const hostTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+      iframe.setAttribute("src", buildDemoIframeSrc(hostTheme));
+      updateWinThemeBtnLabel(iframe);
+    }
+  }
+
   function initShowcase() {
     const iframe = $("live-demo-iframe");
     if (!iframe) return;
 
-    // Open the embedded preview in the exact same resolved color scheme as the website
-    const hostTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    iframe.setAttribute("src", buildDemoIframeSrc(hostTheme));
     updateWinThemeBtnLabel(iframe);
 
     iframe.addEventListener("load", () => {
@@ -758,6 +765,7 @@
     if (demoVersion) {
       syncDemoVersion(demoVersion);
     }
+    ensureDemoIframeLoaded();
 
     syncPrereleaseControls();
 
