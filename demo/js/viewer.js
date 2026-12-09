@@ -1,7 +1,8 @@
 /** Full-file PDF/image scroll viewer modal with zoom, dark inversion, and page rotation. */
 
 import { $ } from "./state.js";
-import { setModalCompact, showAnimatedModal } from "./modals.js";
+import { openAiReasoningModal } from "./classification_trace.js";
+import { closeAnimatedModal, setModalCompact, showAnimatedModal } from "./modals.js";
 import { animatePageRotation, buildRotateButtonsHtml, rotateVaultDocumentPage } from "./page_rotation.js";
 import { getStoredInvertDocsDark, setInvertDocsDark } from "./theme.js";
 import {
@@ -23,7 +24,8 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
   const isTiff = lowerName.endsWith(".tif") || lowerName.endsWith(".tiff");
   const useScrollPages = Boolean(docId && (isPdf || isTiff));
 
-  let currentPage = 1;
+  let currentPage = Math.max(1, Number(options?.initialPage) || 1);
+  let cachedDoc = options?.doc || null;
   let pageCount = 1;
   let pagesMeta = [{ page: 1, width: 612, height: 792 }];
   let fileVersion = Date.now();
@@ -48,6 +50,7 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
            </div>
          </div>
          <div class="preview-toolbar-group preview-rotate-group">
+           <button id="preview-trace-btn" type="button" class="btn btn-secondary btn-xs">AI Reasoning</button>
            <span id="preview-rotate-status" class="preview-rotate-status muted">Rotate page</span>
            ${buildRotateButtonsHtml({ compact: false })}
          </div>
@@ -126,6 +129,22 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
     const prevBtn = modalBody.querySelector("#preview-prev-page");
     const nextBtn = modalBody.querySelector("#preview-next-page");
     const pageInput = modalBody.querySelector("#preview-page-input");
+    const traceBtn = modalBody.querySelector("#preview-trace-btn");
+    if (traceBtn) {
+      traceBtn.addEventListener("click", () => {
+        openAiReasoningModal({
+          docId,
+          doc: cachedDoc,
+          title: title || filename,
+          onJumpToPage: (pNum) => goToPage(pNum),
+          onOpenSettings: () => {
+            disconnectScrollResources();
+            closeAnimatedModal(modal);
+            document.querySelector('.tab[data-tab="settings"]')?.click();
+          },
+        });
+      });
+    }
     const totalEl = modalBody.querySelector("#preview-page-total");
     if (pageInput) {
       pageInput.max = String(pageCount);
@@ -299,6 +318,22 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
     const prevBtn = modalBody.querySelector("#preview-prev-page");
     const nextBtn = modalBody.querySelector("#preview-next-page");
     const pageInput = modalBody.querySelector("#preview-page-input");
+    const traceBtn = modalBody.querySelector("#preview-trace-btn");
+    if (traceBtn) {
+      traceBtn.addEventListener("click", () => {
+        openAiReasoningModal({
+          docId,
+          doc: cachedDoc,
+          title: title || filename,
+          onJumpToPage: (pNum) => goToPage(pNum),
+          onOpenSettings: () => {
+            disconnectScrollResources();
+            closeAnimatedModal(modal);
+            document.querySelector('.tab[data-tab="settings"]')?.click();
+          },
+        });
+      });
+    }
     if (prevBtn) prevBtn.addEventListener("click", () => goToPage(currentPage - 1));
     if (nextBtn) nextBtn.addEventListener("click", () => goToPage(currentPage + 1));
     if (pageInput) {
@@ -385,6 +420,9 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
         syncToolbarState();
         if (useScrollPages || pageCount > 1) {
           renderScrollViewer();
+          if (currentPage > 1) {
+            goToPage(currentPage);
+          }
         }
       })
       .catch(() => {

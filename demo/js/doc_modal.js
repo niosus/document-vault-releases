@@ -1,11 +1,13 @@
 /** Filed document inspect/edit/reclassify modal and single-document delete confirmation modal. */
 
 import { openBatchReclassifyModal } from "./batch_modals.js";
+import { renderClassificationTracePanel } from "./classification_trace.js";
 import { closeLicenseModal } from "./license.js";
 import { closeAnimatedModal, setModalCompact, showAnimatedModal } from "./modals.js";
 import { animatePageRotation, buildRotateButtonsHtml, rotateVaultDocumentPage } from "./page_rotation.js";
 import { loadSettings } from "./settings.js";
 import { $, state } from "./state.js";
+import { switchTab } from "./tabs.js";
 import {
   api,
   buildCategoryOptions,
@@ -150,15 +152,80 @@ export function openDocModal(doc) {
           <span class="muted">Target Path:</span>
           <code id="modal-target-path">${esc(doc.vault_rel_path)}</code>
         </div>
+        <div id="modal-trace-container"></div>
         <div class="action-buttons">
           <button id="modal-save-btn" type="button" class="btn btn-primary">Save &amp; Relocate Copy</button>
           <button id="modal-preview-btn" type="button" class="btn btn-secondary">Preview PDF / Full</button>
+          <button id="modal-undo-move-btn" type="button" class="btn btn-secondary btn-undo-move hidden">Undo Move</button>
           <button id="modal-delete-btn" type="button" class="btn btn-ghost-danger">Delete…</button>
         </div>
       </div>
     </div>
   `;
   const modalBodyEl = $("#modal-body");
+  const jumpToDocPage = (pageNum) => {
+    const imgEl = modalBodyEl.querySelector(".preview-img");
+    if (!imgEl) return;
+    const matchIdx = currentImgs.findIndex((fn, i) => getPreviewPageNumber(fn, i) === Number(pageNum));
+    if (matchIdx >= 0) {
+      activePageIdx = matchIdx;
+      imgEl.src = `/api/previews/${encodeURIComponent(currentImgs[matchIdx])}`;
+      modalBodyEl.querySelectorAll(".page-btn").forEach((b) => {
+        b.classList.toggle("btn-primary", Number(b.dataset.idx) === matchIdx);
+      });
+    } else {
+      imgEl.src = `/api/documents/${doc.id}/pages/${Number(pageNum)}`;
+      modalBodyEl.querySelectorAll(".page-btn").forEach((b) => b.classList.remove("btn-primary"));
+    }
+  };
+  const renderTraceIntoModal = (docData) => {
+    const traceContainer = $("#modal-trace-container");
+    if (!traceContainer) return;
+    traceContainer.innerHTML = "";
+    const panel = renderClassificationTracePanel(docData, {
+      onJumpToPage: jumpToDocPage,
+      onOpenSettings: () => {
+        closeAnimatedModal(modal);
+        switchTab("settings");
+      },
+    });
+    if (panel) traceContainer.appendChild(panel);
+  };
+  renderTraceIntoModal(doc);
+
+  const undoBtn = $("#modal-undo-move-btn");
+  const wireUndoState = (docData) => {
+    if (!undoBtn) return;
+    const canUndo = Boolean(docData?.has_previous_location);
+    undoBtn.classList.toggle("hidden", !canUndo);
+    if (canUndo && docData.previous_category) {
+      undoBtn.title = `Revert back to ${docData.previous_category}`;
+    }
+  };
+  wireUndoState(doc);
+  undoBtn?.addEventListener("click", async () => {
+    undoBtn.disabled = true;
+    undoBtn.textContent = "Reverting…";
+    try {
+      const res = await api(`/api/documents/${doc.id}/revert`, { method: "POST" });
+      toast(`Reverted -> ${res.vault_rel_path || res.category || "previous location"}`);
+      closeAnimatedModal(modal);
+      loadVaultDocuments();
+    } catch (err) {
+      toast(err.message, true);
+      undoBtn.disabled = false;
+      undoBtn.textContent = "Undo Move";
+    }
+  });
+
+  api(`/api/documents/${doc.id}`)
+    .then((fullDoc) => {
+      if (modal.classList.contains("hidden") || !$("#modal-trace-container")) return;
+      renderTraceIntoModal(fullDoc);
+      wireUndoState(fullDoc);
+    })
+    .catch(() => {});
+
   modalBodyEl.querySelectorAll(".page-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       activePageIdx = Number(btn.dataset.idx) || 0;
@@ -386,10 +453,17 @@ export function openDocModal(doc) {
 export function initDocModalListeners() {
   $("#modal-close").addEventListener("click", () => closeAnimatedModal($("#doc-modal")));
   $("#doc-modal .modal-backdrop").addEventListener("click", () => closeAnimatedModal($("#doc-modal")));
+  $("#reasoning-modal-close")?.addEventListener("click", () => closeAnimatedModal($("#reasoning-modal")));
+  $("#reasoning-modal .modal-backdrop")?.addEventListener("click", () => closeAnimatedModal($("#reasoning-modal")));
   document.addEventListener("keydown", (e) => {
     const licModal = $("#license-modal");
     if (e.key === "Escape" && licModal && !licModal.classList.contains("hidden")) {
       closeLicenseModal();
+      return;
+    }
+    const reasoningModal = $("#reasoning-modal");
+    if (e.key === "Escape" && reasoningModal && !reasoningModal.classList.contains("hidden")) {
+      closeAnimatedModal(reasoningModal);
       return;
     }
     const modal = $("#doc-modal");

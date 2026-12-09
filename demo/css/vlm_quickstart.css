@@ -337,6 +337,29 @@
   to { opacity: 0; }
 }
 
+@keyframes modalBackdropIn {
+  from { background-color: transparent; }
+  to { background-color: var(--backdrop); }
+}
+
+@keyframes modalBackdropOut {
+  from {
+    background-color: var(--backdrop);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  to {
+    background-color: transparent;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+}
+
+@keyframes dropOverlayBgIn {
+  from { background-color: transparent; }
+  to { background-color: var(--drop-overlay-bg); }
+}
+
 @keyframes modalPop {
   from { opacity: 0; transform: translateY(10px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }

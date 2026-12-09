@@ -3,6 +3,7 @@
 import { closeAnimatedModal, setModalCompact, showAnimatedModal } from "./modals.js";
 import { loadSettings } from "./settings.js";
 import { $, $$, state } from "./state.js";
+import { runInlineBundleTriage } from "./triage_modal.js";
 import {
   api,
   buildCategoryOptions,
@@ -348,6 +349,16 @@ export async function openBundleInspectorModal(suggestedLabel, draftState = null
           <input id="bundle-learn-kw" class="${learnChecked ? "" : "hidden"}" type="text" value="${esc(learnKwVal)}" placeholder="Match keywords (comma-separated, e.g. Telekom)" />
         </div>
 
+        <div class="triage-bar">
+          <select id="bundle-triage-scope" title="Choose existing documents to scan">
+            <option value="smart">Smart scope (Other + unruled)</option>
+            <option value="parent_other">Other / parent category</option>
+            <option value="all">All other categories</option>
+          </select>
+          <button id="bundle-triage-btn" type="button" class="btn btn-secondary btn-sm">Find matching existing docs</button>
+          <span id="bundle-triage-status" class="muted" style="font-size:12px;"></span>
+        </div>
+
         <div class="bundle-docs-list" id="bundle-docs-list">
           ${renderRows()}
         </div>
@@ -414,6 +425,20 @@ export async function openBundleInspectorModal(suggestedLabel, draftState = null
       loadVaultDocuments({ reason: "filter" });
     });
 
+    $("#bundle-triage-btn")?.addEventListener("click", async () => {
+      const targetCat = ($("#bundle-target-input")?.value || "").trim() || suggestedLabel;
+      await runInlineBundleTriage({
+        targetCategory: targetCat,
+        scope: $("#bundle-triage-scope")?.value || "smart",
+        excludeDocIds: docs.map((d) => Number(d.id)),
+        statusEl: $("#bundle-triage-status"),
+        listEl: $("#bundle-docs-list"),
+        triggerBtn: $("#bundle-triage-btn"),
+        onUpdated: () => updateApplyCount(),
+      });
+    });
+    $("#bundle-docs-list")?.addEventListener("change", updateApplyCount);
+
     $$("#bundle-docs-list .bundle-doc-row").forEach((row) => {
       const did = Number(row.dataset.docId);
       const docObj = docs.find((d) => Number(d.id) === did);
@@ -475,12 +500,15 @@ export async function openBundleInspectorModal(suggestedLabel, draftState = null
     $("#bundle-apply-btn")?.addEventListener("click", async () => {
       const targetLabel = ($("#bundle-target-input")?.value || "").trim() || suggestedLabel;
       const selectedIds = [];
+      const triageIds = [];
       const manualOverrides = {};
       $$("#bundle-docs-list .bundle-doc-row").forEach((row) => {
         const did = Number(row.dataset.docId);
         const ov = row.querySelector(".bundle-doc-override-sel")?.value || "";
         const checked = Boolean(row.querySelector(".bundle-doc-cb")?.checked);
-        if (ov) {
+        if (row.dataset.triageMatch === "1") {
+          if (checked) triageIds.push(did);
+        } else if (ov) {
           manualOverrides[did] = ov;
           selectedIds.push(did);
         } else if (checked) {
@@ -509,12 +537,22 @@ export async function openBundleInspectorModal(suggestedLabel, draftState = null
       btn.disabled = true;
       btn.textContent = "Moving…";
       try {
+        let movedTotal = 0;
         const res = await api("/api/labels/suggestions/apply", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
-        toast(`Moved ${res.moved_count} document(s)`);
+        movedTotal += Number(res.moved_count || 0);
+        if (triageIds.length) {
+          const triRes = await api("/api/labels/triage/apply", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ target_category: targetLabel, doc_ids: triageIds, add_category: true }),
+          });
+          movedTotal += Number(triRes.moved_count || 0);
+        }
+        toast(`Moved ${movedTotal} document(s)`);
         closeAnimatedModal(modal);
         await loadSettings();
         await loadVaultDocuments({ reason: "refresh", reconcile: false });

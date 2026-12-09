@@ -113,6 +113,34 @@ export function openBatchReclassifyModal(selectedDocs, options = {}) {
         </div>
       </div>
 
+      <details class="reclass-tuning-details">
+        <summary>Per-run AI overrides (optional)</summary>
+        <div class="reclass-tuning-grid">
+          <label class="field" style="margin:0;">
+            <span>Thinking</span>
+            <select id="batch-reclass-thinking">
+              <option value="">Use Setting</option>
+              <option value="off">Off</option>
+              <option value="low">Low</option>
+              <option value="on">On (Deep)</option>
+            </select>
+          </label>
+          <label class="field" style="margin:0;">
+            <span>Vision Detail</span>
+            <select id="batch-reclass-vision-detail">
+              <option value="">Use Setting</option>
+              <option value="high">High (1120)</option>
+              <option value="balanced">Balanced (560)</option>
+              <option value="fast">Fast (280)</option>
+            </select>
+          </label>
+          <label class="field" style="margin:0;">
+            <span>Max Pages</span>
+            <input id="batch-reclass-max-pages" type="number" min="1" max="12" placeholder="Setting" />
+          </label>
+        </div>
+      </details>
+
       <details class="reclass-docs-details" ${selectedDocs.length <= 3 ? "open" : ""}>
         <summary>Selected documents (${selectedDocs.length})</summary>
         <div class="reclass-docs-list">
@@ -137,16 +165,25 @@ export function openBatchReclassifyModal(selectedDocs, options = {}) {
     btn.disabled = true;
     btn.textContent = "Queuing…";
     const mode = document.querySelector('input[name="batch-reclass-mode"]:checked')?.value || "category_only";
+    const thinkingVal = ($("#batch-reclass-thinking")?.value || "").trim();
+    const detailVal = ($("#batch-reclass-vision-detail")?.value || "").trim();
+    const maxPagesRaw = ($("#batch-reclass-max-pages")?.value || "").trim();
+    const payload = {
+      doc_ids: selectedDocs.map((d) => Number(d.id)),
+      category_only: mode === "category_only",
+      respect_threshold: Boolean($("#batch-reclass-threshold").checked),
+      add_category: Boolean($("#batch-reclass-add-cat").checked),
+    };
+    if (thinkingVal) payload.thinking_mode = thinkingVal;
+    if (detailVal) payload.vision_detail = detailVal;
+    if (maxPagesRaw && Number.isInteger(Number(maxPagesRaw))) {
+      payload.max_progressive_pages = Math.max(1, Math.min(12, Number(maxPagesRaw)));
+    }
     try {
       const res = await api("/api/documents/batch/reclassify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          doc_ids: selectedDocs.map((d) => Number(d.id)),
-          category_only: mode === "category_only",
-          respect_threshold: Boolean($("#batch-reclass-threshold").checked),
-          add_category: Boolean($("#batch-reclass-add-cat").checked),
-        }),
+        body: JSON.stringify(payload),
       });
       closeAnimatedModal(modal);
       if (clearSelection) {
@@ -242,6 +279,34 @@ export function openBatchMoveModal(selectedDocs) {
         </label>
         <input id="batch-learn-rule-kw" class="hidden" type="text" value="${esc(extractRuleClue(selectedDocs[0]?.title, selectedDocs[0]?.original_filename))}" placeholder="Match keywords (comma-separated)" />
       </div>
+
+      <details class="reclass-tuning-details">
+        <summary>Per-run AI overrides (optional)</summary>
+        <div class="reclass-tuning-grid">
+          <label class="field" style="margin:0;">
+            <span>Thinking</span>
+            <select id="batch-reclass-thinking">
+              <option value="">Use Setting</option>
+              <option value="off">Off</option>
+              <option value="low">Low</option>
+              <option value="on">On (Deep)</option>
+            </select>
+          </label>
+          <label class="field" style="margin:0;">
+            <span>Vision Detail</span>
+            <select id="batch-reclass-vision-detail">
+              <option value="">Use Setting</option>
+              <option value="high">High (1120)</option>
+              <option value="balanced">Balanced (560)</option>
+              <option value="fast">Fast (280)</option>
+            </select>
+          </label>
+          <label class="field" style="margin:0;">
+            <span>Max Pages</span>
+            <input id="batch-reclass-max-pages" type="number" min="1" max="12" placeholder="Setting" />
+          </label>
+        </div>
+      </details>
 
       <details class="reclass-docs-details" ${selectedDocs.length <= 3 ? "open" : ""}>
         <summary>Selected documents (${selectedDocs.length})</summary>

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "0.3.9";
+  const APP_VERSION = "0.3.15";
   const DEFAULT_CATEGORIES = [
     "Finance",
     "Taxes",
@@ -149,6 +149,9 @@
       processed_dir_name: "Processed",
       vlm_model: "mlx-community/gemma-4-e4b-it-4bit",
       thinking_mode: "off",
+      vision_detail: "auto",
+      max_progressive_pages: 6,
+      category_suggestion_mode: "inspect",
       watcher_enabled: true,
       watcher_debounce_seconds: 2.0,
       categories: [...DEFAULT_CATEGORIES],
@@ -1406,7 +1409,7 @@
       doc.previous_title = prevTitle;
       doc.updated_at = new Date().toISOString();
       syncDocPaths(doc);
-      return jsonResponse(doc);
+      return jsonResponse({ ...doc, has_previous_location: Boolean(doc.previous_category) });
     }
 
     const docIdMatch = /^\/api\/documents\/(\d+)$/.exec(path);
@@ -1414,6 +1417,46 @@
       const docId = Number(docIdMatch[1]);
       const idx = db.docs.findIndex((d) => d.id === docId);
       if (idx === -1) return jsonResponse({ detail: "Document not found" }, 404);
+      if (method === "GET") {
+        const doc = db.docs[idx];
+        const pages = Array.from({ length: Math.max(1, (doc.preview_images || []).length) }, (_, i) => i + 1);
+        const trace = doc.classification_trace || {
+          model: db.settings.vlm_model,
+          strategy: "cumulative",
+          thinking_mode: db.settings.thinking_mode || "off",
+          vision_soft_tokens: 1120,
+          total_pages: pages.length,
+          pages_scanned: pages.length > 1 ? [1, pages[pages.length - 1]] : [1],
+          stop_reason: "confident_stop",
+          total_duration_ms: 420,
+          steps: [
+            {
+              step: 1,
+              pages: pages.length > 1 ? [1, pages[pages.length - 1]] : [1],
+              duration_ms: 420,
+              thinking: "",
+              result: {
+                date: doc.doc_date,
+                date_status: doc.doc_date ? "clear" : "missing",
+                date_source_page: 1,
+                date_evidence: doc.doc_date || "",
+                category: doc.category,
+                category_status: "clear",
+                title: doc.title,
+                need_more_pages: false,
+                reason: "Matched issuer header and date on Page 1 (interactive demo trace).",
+              },
+              decision: "confident_stop",
+            },
+          ],
+        };
+        return jsonResponse({
+          ...doc,
+          classification_trace: trace,
+          manually_categorized: Boolean(doc.manually_categorized),
+          has_previous_location: Boolean(doc.previous_category),
+        });
+      }
       if (method === "PATCH") {
         const body = await parseBody(init);
         const doc = db.docs[idx];
@@ -1423,6 +1466,7 @@
           doc.previous_category = doc.category;
           doc.previous_doc_date = doc.doc_date;
           doc.previous_title = doc.title;
+          doc.manually_categorized = true;
         }
         if (body.date !== undefined) doc.doc_date = String(body.date || "");
         doc.category = nextCat;
@@ -1576,6 +1620,62 @@
         dismissed_count: dismissedCount,
         errors: [],
         ...(learned ? { learned_rule: learned } : {}),
+      });
+    }
+
+    if (path === "/api/labels/triage" && method === "POST") {
+      const body = await parseBody(init);
+      const target = normalizeLabelPath(body.target_category || "Other", "Other");
+      const exclude = new Set((body.exclude_doc_ids || []).map(Number));
+      const minConf = Number(body.min_confidence || 0);
+      const candidates = db.docs.filter((d) => {
+        if (exclude.has(d.id)) return false;
+        if (String(d.category || "").toLowerCase() === target.toLowerCase()) return false;
+        return body.scope === "all" || d.category === "Other" || !d.manually_categorized;
+      });
+      const matches = candidates.slice(0, 3).map((d, i) => ({
+        doc_id: d.id,
+        confidence: Math.max(minConf, i === 0 ? 0.88 : 0.74),
+        reason: `Metadata matches ${target} (Demo triage)`,
+        title: d.title,
+        current_category: d.category,
+        doc_date: d.doc_date,
+        vault_rel_path: d.vault_rel_path,
+        preview_images: [...(d.preview_images || [])],
+      }));
+      return jsonResponse({
+        target_category: target,
+        evaluated_count: candidates.length,
+        batch_count: candidates.length ? 1 : 0,
+        duration_ms: 140,
+        matches,
+      });
+    }
+
+    if (path === "/api/labels/triage/apply" && method === "POST") {
+      const body = await parseBody(init);
+      const target = normalizeLabelPath(body.target_category || "Other", "Other");
+      const idSet = new Set((body.doc_ids || []).map(Number));
+      if (body.add_category && !db.settings.categories.some((c) => c.toLowerCase() === target.toLowerCase())) {
+        db.settings.categories.push(target);
+      }
+      const movedDocs = [];
+      for (const d of db.docs) {
+        if (!idSet.has(d.id)) continue;
+        d.previous_category = d.category;
+        d.previous_doc_date = d.doc_date;
+        d.previous_title = d.title;
+        d.category = target;
+        d.suggested_new_label = "";
+        d.updated_at = new Date().toISOString();
+        syncDocPaths(d);
+        movedDocs.push(d);
+      }
+      return jsonResponse({
+        target_category: target,
+        moved_count: movedDocs.length,
+        documents: movedDocs,
+        errors: [],
       });
     }
 

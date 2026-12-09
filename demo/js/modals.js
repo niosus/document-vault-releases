@@ -8,7 +8,7 @@ const modalCloseTimers = new WeakMap();
 function syncModalScrollLock() {
   const docEl = document.documentElement;
   if (!docEl || !docEl.classList) return;
-  const modals = [$("#doc-modal"), $("#setup-modal"), $("#license-modal")].filter(Boolean);
+  const modals = [$("#doc-modal"), $("#reasoning-modal"), $("#setup-modal"), $("#license-modal")].filter(Boolean);
   const anyOpen = modals.some((m) => !m.classList.contains("hidden"));
   if (anyOpen) {
     if (!docEl.classList.contains("modal-open")) {

@@ -141,6 +141,19 @@ export async function loadSettingsIntoForm() {
   $("#set-thinking-mode").value = s.thinking_mode || "off";
   $("#set-threshold").value = s.confidence_threshold;
   $("#threshold-val").textContent = Number(s.confidence_threshold).toFixed(2);
+  if ($("#set-vision-detail")) {
+    $("#set-vision-detail").value = s.vision_detail || "auto";
+  }
+  const maxPages = Math.max(1, Math.min(12, Number(s.max_progressive_pages ?? 6)));
+  if ($("#set-max-progressive-pages")) {
+    $("#set-max-progressive-pages").value = String(maxPages);
+  }
+  if ($("#max-pages-val")) {
+    $("#max-pages-val").textContent = `${maxPages} page${maxPages === 1 ? "" : "s"}`;
+  }
+  if ($("#set-category-suggestion-mode")) {
+    $("#set-category-suggestion-mode").value = s.category_suggestion_mode || "inspect";
+  }
   $("#set-title-language").value = s.title_language;
   if ($("#set-custom-instructions")) {
     $("#set-custom-instructions").value = s.custom_instructions || "";
@@ -269,6 +282,9 @@ function collectSettingsPayload() {
       vlm_model: $("#set-vlm-model").value,
       thinking_mode: $("#set-thinking-mode").value,
       confidence_threshold: Number($("#set-threshold").value),
+      vision_detail: $("#set-vision-detail")?.value || state.settings?.vision_detail || "auto",
+      max_progressive_pages: Number($("#set-max-progressive-pages")?.value || state.settings?.max_progressive_pages || 6),
+      category_suggestion_mode: $("#set-category-suggestion-mode")?.value || state.settings?.category_suggestion_mode || "inspect",
       title_language: $("#set-title-language").value,
       custom_instructions: ($("#set-custom-instructions")?.value || "").trim(),
       system_prompt_override: computeOverrideValueFromEditor(),
@@ -360,6 +376,18 @@ export function initSettingsListeners() {
     $("#threshold-val").textContent = Number(e.target.value).toFixed(2);
   });
   $("#set-threshold").addEventListener("change", () => saveSettingsAuto());
+  $("#set-max-progressive-pages")?.addEventListener("input", (e) => {
+    const n = Number(e.target.value) || 6;
+    if ($("#max-pages-val")) {
+      $("#max-pages-val").textContent = `${n} page${n === 1 ? "" : "s"}`;
+    }
+  });
+  $("#set-max-progressive-pages")?.addEventListener("change", () => saveSettingsAuto());
+  $("#set-vision-detail")?.addEventListener("change", () => saveSettingsAuto());
+  $("#set-category-suggestion-mode")?.addEventListener("change", () => {
+    updatePromptPreviewAndBadge();
+    saveSettingsAuto();
+  });
 
   $("#set-tree-template").addEventListener("input", () => {
     renderMaskCanvas("tree");

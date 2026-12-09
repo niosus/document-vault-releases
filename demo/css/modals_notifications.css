@@ -5,12 +5,14 @@
   display: grid;
   place-items: center;
   overscroll-behavior: contain;
-  animation: fadeIn 0.22s ease;
 }
 
 .modal.modal-closing {
   pointer-events: none;
-  animation: fadeOut 0.25s ease forwards;
+}
+
+.modal.modal-closing .modal-backdrop {
+  animation: modalBackdropOut 0.25s ease forwards;
 }
 
 .modal.modal-closing .modal-card {
@@ -23,6 +25,14 @@
   background: var(--backdrop);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  animation: modalBackdropIn 0.22s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .modal-card {
+    animation: none;
+  }
 }
 
 .modal-card {

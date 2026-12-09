@@ -37,7 +37,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=20261123j" />
+  <link rel="stylesheet" href="./styles.css?v=20261208f" />
   <link rel="stylesheet" href="./demo.css" />
 </head>
 <body>
@@ -431,6 +431,33 @@
           </label>
 
           <label class="field">
+            <span>Vision Detail (Image Resolution)</span>
+            <select id="set-vision-detail">
+              <option value="auto">Auto — 560 tokens for Gemma 4 12B, 1120 otherwise (Recommended)</option>
+              <option value="high">High — 1120 tokens (Max OCR Detail)</option>
+              <option value="balanced">Balanced — 560 tokens (Faster)</option>
+              <option value="fast">Fast — 280 tokens (Quickest)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="slider-header">
+              <span>Max Progressive Pages Per Document</span>
+              <span id="max-pages-val" class="tag tag-subtle">6 pages</span>
+            </span>
+            <input id="set-max-progressive-pages" class="range-slider" type="range" min="1" max="12" step="1" />
+          </label>
+
+          <label class="field">
+            <span>New Category Suggestions</span>
+            <select id="set-category-suggestion-mode">
+              <option value="inspect">Batch &amp; Inspect — Suggest groups for approval (Recommended)</option>
+              <option value="auto">Auto-Create &amp; Organize — Create category and triage existing docs</option>
+              <option value="off">Strict Existing Only — Never suggest new categories</option>
+            </select>
+          </label>
+
+          <label class="field">
             <span>Extracted Title Language</span>
             <select id="set-title-language">
               <option value="document">Keep document's original language</option>
@@ -453,9 +480,10 @@
             <div id="full-prompt-panel" class="full-prompt-panel hidden">
               <div class="prompt-warning-box" role="note">
                 <strong>Caution:</strong> Modifying the full system prompt overrides built-in filing rules.
-                Removing or renaming the required JSON keys (<code>date</code>, <code>date_confidence</code>,
-                <code>date_source_page</code>, <code>category</code>, <code>label_confidence</code>,
-                <code>suggested_new_category</code>, <code>title</code>, <code>confidence</code>, <code>reason</code>)
+                Removing or renaming the required JSON keys (<code>date</code>, <code>date_status</code>,
+                <code>date_source_page</code>, <code>date_evidence</code>, <code>category</code>,
+                <code>category_status</code>, <code>suggested_new_category</code>, <code>title</code>,
+                <code>need_more_pages</code>, <code>reason</code>)
                 conflicts with JSON schema enforcement and can cause extraction errors. Removing
                 <code>{categories}</code>, <code>{title_language_instruction}</code>, or <code>YYYY-MM-DD</code>
                 rules can degrade label matching, title language, or date parsing.
@@ -931,8 +959,20 @@
     </div>
   </div>
 
+  <!-- Stacked modal for AI Reasoning over Document Preview -->
+  <div id="reasoning-modal" class="modal modal-stacked hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="reasoning-modal-title">AI Reasoning</h3>
+        <button id="reasoning-modal-close" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <div id="reasoning-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container"></div>
   <script src="./demo-server.js"></script>
-  <script type="module" src="./js/main.js?v=20261123j"></script>
+  <script type="module" src="./js/main.js?v=20261208f"></script>
 </body>
 </html>

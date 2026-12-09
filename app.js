@@ -57,6 +57,36 @@
     return node;
   }
 
+  function appendTextNodeSafe(parent, text) {
+    if (typeof document.createTextNode === "function") {
+      parent.appendChild(document.createTextNode(text));
+    } else {
+      parent.appendChild(createEl("span", "", text));
+    }
+  }
+
+  function appendInlineMarkdownSafe(parent, text) {
+    const tokenRe = /`([^`\n]+)`|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;
+    let lastIndex = 0;
+    let match;
+    while ((match = tokenRe.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        appendTextNodeSafe(parent, text.slice(lastIndex, match.index));
+      }
+      if (match[1] !== undefined) {
+        parent.appendChild(createEl("code", "", match[1]));
+      } else if (match[2] !== undefined) {
+        parent.appendChild(createEl("strong", "", match[2]));
+      } else if (match[3] !== undefined) {
+        parent.appendChild(createEl("em", "", match[3]));
+      }
+      lastIndex = tokenRe.lastIndex;
+    }
+    if (lastIndex < text.length) {
+      appendTextNodeSafe(parent, text.slice(lastIndex));
+    }
+  }
+
   function renderNotesSafe(container, rawText) {
     clearEl(container);
     const text = String(rawText || "").trim();
@@ -79,11 +109,14 @@
           currentList = document.createElement("ul");
           container.appendChild(currentList);
         }
-        currentList.appendChild(createEl("li", "", line.replace(/^[-*]\s+/, "")));
+        const li = document.createElement("li");
+        appendInlineMarkdownSafe(li, line.replace(/^[-*]\s+/, ""));
+        currentList.appendChild(li);
       } else {
         currentList = null;
         const cleanHeading = line.replace(/^#{1,4}\s+/, "");
-        const p = createEl("p", "", cleanHeading);
+        const p = document.createElement("p");
+        appendInlineMarkdownSafe(p, cleanHeading);
         if (/^#{1,4}\s+/.test(line)) {
           p.style.fontWeight = "700";
         }

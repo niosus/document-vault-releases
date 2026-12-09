@@ -8,7 +8,6 @@ import { $, state } from "./state.js";
 import { navigateToVaultDocument } from "./tabs.js";
 import {
   api,
-  getConfidenceThresholdPct,
   handleActionError,
   toast,
 } from "./utils.js";
@@ -181,14 +180,16 @@ function renderScanQueuePanel(queue) {
 
     const confEl = row.querySelector(".sq-conf");
     if (confEl) {
-      if (typeof item.confidence === "number" && Number.isFinite(item.confidence)) {
-        const pct = Math.round(item.confidence * 100);
-        const confCls = pct >= getConfidenceThresholdPct() ? "tag-ok" : "tag-warn";
+      const relStatus = String(item.reliability_status || "").toLowerCase();
+      const hasConf = typeof item.confidence === "number" && Number.isFinite(item.confidence);
+      if (relStatus === "verified" || relStatus === "check_date" || relStatus === "low" || hasConf) {
+        const isOk = relStatus === "verified" || (!relStatus && Number(item.confidence) >= (state.settings?.confidence_threshold ?? 0.75));
+        const confCls = relStatus === "low" || relStatus === "check_date" || !isOk ? "tag-warn" : "tag-ok";
+        const confLabel = relStatus === "check_date" ? "Check Date" : (isOk ? "Verified" : "Needs Check");
         const desiredConfClass = `sq-conf tag ${confCls}`;
-        const confLabel = `${pct}%`;
         if (confEl.className !== desiredConfClass) confEl.className = desiredConfClass;
         if (confEl.textContent !== confLabel) confEl.textContent = confLabel;
-        confEl.title = `AI confidence: ${pct}%`;
+        confEl.title = confLabel;
       } else {
         confEl.className = "sq-conf tag hidden";
       }

@@ -4,6 +4,7 @@ import { saveSettingsAuto, updatePromptPreviewAndBadge } from "./settings.js";
 import { deleteCategoryPath, openRenameLabelModal } from "./settings_label_modals.js";
 import { initFilingRuleListeners } from "./settings_rules.js";
 import { $, state } from "./state.js";
+import { openCategoryTriageModal } from "./triage_modal.js";
 import {
   buildCategoryOptions,
   formatLabelDisplay,
@@ -20,6 +21,7 @@ const ICON_CHEVRON = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none
 const ICON_PLUS = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>`;
 const ICON_PENCIL = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5a1.4 1.4 0 0 1 2 2L5.5 12.5l-3 .75.75-3z"/></svg>`;
 const ICON_TRASH = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5 4.5l.5 8.5a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1l.5-8.5"/></svg>`;
+const ICON_SEARCH = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>`;
 
 function normalizeLabelInput(raw) {
   return String(raw || "")
@@ -340,6 +342,14 @@ function renderTreeNode(node, depth = 0) {
   );
 
   if (!isOther) {
+    actions.appendChild(
+      createActionButton({
+        title: `Find existing documents matching ${formatLabelDisplay(node.path)}`,
+        ariaLabel: `Find docs for ${node.path}`,
+        svg: ICON_SEARCH,
+        onClick: () => openCategoryTriageModal(node.path),
+      })
+    );
     actions.appendChild(
       createActionButton({
         title: `Rename or merge ${formatLabelDisplay(node.path)}`,

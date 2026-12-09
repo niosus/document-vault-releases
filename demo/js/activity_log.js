@@ -1,7 +1,8 @@
 /** Recent activity feed rendering and filter pills. */
 
+import { closeDrawerAnimated, openDrawerAnimated, renderClassificationTracePanel } from "./classification_trace.js";
 import { $, $$, state } from "./state.js";
-import { navigateToVaultDocument } from "./tabs.js";
+import { navigateToVaultDocument, switchTab } from "./tabs.js";
 import {
   REASON_LABELS,
   api,
@@ -11,8 +12,12 @@ import {
   getCategoryTone,
   getConfidenceThresholdPct,
   renderConfidenceTag,
+  toast,
 } from "./utils.js";
+import { loadVaultDocuments } from "./vault_grid.js";
 import { openFullFilePreview } from "./viewer.js";
+
+const expandedActivityTraceIds = new Set();
 
 const ACTIVITY_KIND_META = {
   filed: { label: "Filed", cls: "tag-ok" },
@@ -103,6 +108,14 @@ export function renderActivityLog(items, lastScanAt) {
         : "";
 
       li.className = "activity-row activity-row-filed";
+      const canUndo = Boolean(entry.kind === "reclassified" && entry.document_id && entry.previous_category);
+      const undoBtnHtml = canUndo
+        ? `<button type="button" class="btn btn-secondary btn-xs btn-undo-move" title="Revert back to ${esc(entry.previous_category)}">Undo</button>`
+        : "";
+      const canTrace = Boolean(entry.document_id);
+      const traceBtnHtml = canTrace
+        ? `<button type="button" class="btn btn-secondary btn-xs btn-activity-trace">AI Reasoning</button>`
+        : "";
       li.innerHTML = `
         <button type="button" class="activity-thumb" title="${entry.document_id ? "Preview document" : "View in Vault"}">
           ${thumbSrc ? `<img src="${thumbSrc}" alt="" />` : `<span>PDF</span>`}
@@ -123,9 +136,82 @@ export function renderActivityLog(items, lastScanAt) {
         </div>
         <div class="activity-right">
           <span class="activity-time" title="${esc(new Date(entry.timestamp).toLocaleString())}">${esc(timeLabel)}</span>
+          ${traceBtnHtml}
+          ${undoBtnHtml}
           <button type="button" class="btn btn-secondary btn-xs btn-jump-vault">View in Vault →</button>
         </div>
+        ${canTrace ? `<div class="activity-trace-drawer trace-drawer-shell hidden"><div class="trace-drawer-inner"></div></div>` : ""}
       `;
+
+      if (canTrace) {
+        const traceBtn = li.querySelector(".btn-activity-trace");
+        const drawerEl = li.querySelector(".activity-trace-drawer");
+        const innerEl = drawerEl?.querySelector(".trace-drawer-inner") || drawerEl;
+        const docIdNum = Number(entry.document_id);
+        let cachedFullDoc = null;
+        const openActivityDrawer = async () => {
+          expandedActivityTraceIds.add(docIdNum);
+          openDrawerAnimated(drawerEl);
+          traceBtn.classList.add("is-active");
+          if (!cachedFullDoc) {
+            innerEl.innerHTML = `<span class="muted" style="font-size:12px;">Loading AI reasoning…</span>`;
+            try {
+              cachedFullDoc = await api(`/api/documents/${docIdNum}`);
+            } catch (err) {
+              innerEl.innerHTML = `<span class="muted" style="font-size:12px;">${esc(err.message || "Could not load trace")}</span>`;
+              return;
+            }
+          }
+          innerEl.innerHTML = "";
+          const panel = renderClassificationTracePanel(cachedFullDoc, {
+            open: true,
+            onJumpToPage: (pageNum) => {
+              openFullFilePreview(
+                `/api/documents/${docIdNum}/file`,
+                cachedFullDoc.title || title,
+                cachedFullDoc.vault_rel_path || relPath || entry.filename,
+                { docId: docIdNum, initialPage: pageNum, doc: cachedFullDoc }
+              );
+            },
+            onOpenSettings: () => switchTab("settings"),
+          });
+          if (panel) {
+            innerEl.appendChild(panel);
+          } else {
+            innerEl.innerHTML = `<span class="muted" style="font-size:12px;">No AI reasoning recorded for this document.</span>`;
+          }
+        };
+        traceBtn?.addEventListener("click", () => {
+          if (drawerEl.classList.contains("hidden") || !drawerEl.classList.contains("is-open")) {
+            openActivityDrawer();
+          } else {
+            expandedActivityTraceIds.delete(docIdNum);
+            closeDrawerAnimated(drawerEl);
+            traceBtn.classList.remove("is-active");
+          }
+        });
+        if (expandedActivityTraceIds.has(docIdNum)) {
+          openActivityDrawer();
+        }
+      }
+
+      const undoBtn = li.querySelector(".btn-undo-move");
+      if (undoBtn) {
+        undoBtn.addEventListener("click", async () => {
+          undoBtn.disabled = true;
+          undoBtn.textContent = "Undoing…";
+          try {
+            const res = await api(`/api/documents/${entry.document_id}/revert`, { method: "POST" });
+            undoBtn.textContent = "Undone";
+            toast(`Reverted -> ${res.vault_rel_path || res.category || "previous location"}`);
+            loadVaultDocuments({ reason: "refresh", reconcile: false });
+          } catch (err) {
+            undoBtn.disabled = false;
+            undoBtn.textContent = "Undo";
+            toast(err.message, true);
+          }
+        });
+      }
 
       const goVault = () =>
         navigateToVaultDocument({

@@ -143,20 +143,26 @@ export function getConfidenceThresholdPct() {
   return Math.round((state.settings?.confidence_threshold ?? 0.75) * 100);
 }
 
-export function renderConfidenceTag(confidence) {
+export function renderConfidenceTag(confidence, reliabilityStatus = "") {
+  const status = String(reliabilityStatus || "").toLowerCase();
+  if (status === "verified") {
+    return `<span class="tag tag-ok" title="Date and label verified">Verified</span>`;
+  }
+  if (status === "check_date") {
+    return `<span class="tag tag-warn" title="Verify extracted date">Check Date</span>`;
+  }
+  if (status === "low") {
+    return `<span class="tag tag-warn" title="Needs review">Needs Check</span>`;
+  }
   if (typeof confidence !== "number" || !Number.isFinite(confidence)) return "";
-  const pct = Math.round(confidence * 100);
-  const cls = pct >= getConfidenceThresholdPct() ? "tag-ok" : "tag-warn";
-  return `<span class="tag ${cls}" title="Reliability score: ${pct}%">Confidence: ${pct}%</span>`;
+  const ok = confidence >= (state.settings?.confidence_threshold ?? 0.75);
+  return `<span class="tag ${ok ? "tag-ok" : "tag-warn"}">${ok ? "Verified" : "Needs Check"}</span>`;
 }
 
 export function renderReliabilityTag(item, { quietIfVerified = false } = {}) {
   const status = String(item?.reliability_status || "").toLowerCase();
   const reasons = Array.isArray(item?.reliability_reasons) ? item.reliability_reasons : [];
-  const pct = typeof item?.confidence === "number" && Number.isFinite(item.confidence)
-    ? Math.round(item.confidence * 100)
-    : null;
-  const tip = reasons.length ? reasons.join(" · ") : (pct !== null ? `Reliability score: ${pct}%` : "");
+  const tip = reasons.length ? reasons.join(" · ") : "";
 
   if (status === "check_date") {
     return `<span class="tag tag-warn" title="${esc(tip || "Please verify the extracted date")}">Check Date</span>`;
@@ -169,7 +175,7 @@ export function renderReliabilityTag(item, { quietIfVerified = false } = {}) {
     return `<span class="tag tag-ok" title="${esc(tip || "Date and label verified")}">Verified</span>`;
   }
   if (quietIfVerified) return "";
-  return pct !== null ? renderConfidenceTag(item.confidence) : "";
+  return typeof item?.confidence === "number" ? renderConfidenceTag(item.confidence) : "";
 }
 
 export function getPreviewPageNumber(filename, fallbackIdx = 0) {

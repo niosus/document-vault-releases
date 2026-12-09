@@ -1,8 +1,9 @@
 /** Review queue cards, incremental DOM reconciliation, and review approval/dismissal. */
 
+import { renderClassificationTracePanel } from "./classification_trace.js";
 import { loadSettings } from "./settings.js";
 import { $, state } from "./state.js";
-import { navigateToVaultDocument } from "./tabs.js";
+import { navigateToVaultDocument, switchTab } from "./tabs.js";
 import {
   REASON_LABELS,
   api,
@@ -53,13 +54,6 @@ function renderReviewCard(item) {
        </label>`
     : `<input type="checkbox" class="inp-add-cat hidden" />`;
 
-  const thinkingHtml = item.thinking
-    ? `<details class="thinking-details">
-         <summary>Model Thinking</summary>
-         <pre class="thinking-box">${esc(item.thinking)}</pre>
-       </details>`
-    : "";
-
   const actionHtml = `<button type="button" class="btn btn-primary btn-approve-review">Approve &amp; File</button>
        <button type="button" class="btn btn-ghost-danger btn-dismiss-review">Dismiss (Keep Original)</button>`;
 
@@ -94,13 +88,12 @@ function renderReviewCard(item) {
       <div class="doc-card-header">
         <div class="doc-filename">${esc(item.original_filename)}</div>
         <div class="tag-row">
-          <span class="tag ${pct >= thresholdPct ? "tag-ok" : "tag-warn"}" title="Overall extraction reliability score: ${pct}%">${pct >= thresholdPct ? "Verified" : `Check (${pct}%)`}</span>
+          <span class="tag ${pct >= thresholdPct ? "tag-ok" : "tag-warn"}">${pct >= thresholdPct ? "Verified" : "Needs Check"}</span>
           ${reasonBadges}
         </div>
       </div>
 
-      ${item.reason ? `<p class="muted">${esc(item.reason)}</p>` : ""}
-      ${thinkingHtml}
+      <div class="review-trace-slot"></div>
       ${dupHtml}
 
       <div class="form-grid-3">
@@ -134,6 +127,27 @@ function renderReviewCard(item) {
       </div>
     </div>
   `;
+
+  const traceSlot = card.querySelector(".review-trace-slot");
+  if (traceSlot) {
+    const tracePanel = renderClassificationTracePanel(item, {
+      isReview: true,
+      onJumpToPage: imgs.length
+        ? (pageNum) => {
+            const matchIdx = imgs.findIndex((fn, i) => getPreviewPageNumber(fn, i) === Number(pageNum));
+            if (matchIdx >= 0) {
+              const imgEl = card.querySelector(".preview-img");
+              if (imgEl) imgEl.src = `/api/previews/${encodeURIComponent(imgs[matchIdx])}`;
+              card.querySelectorAll(".page-btn").forEach((b) => {
+                b.classList.toggle("btn-primary", Number(b.dataset.idx) === matchIdx);
+              });
+            }
+          }
+        : null,
+      onOpenSettings: () => switchTab("settings"),
+    });
+    if (tracePanel) traceSlot.appendChild(tracePanel);
+  }
 
   if (imgs.length > 1) bindPreviewSwitcher(card, imgs);
   card.querySelector(".preview-frame").addEventListener("click", () =>
