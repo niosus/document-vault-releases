@@ -1,8 +1,10 @@
 /** Unified Action Needed modal stepper for reviewing pending scans and verifying filed documents. */
 
+import { createRibbonController, ensureStepperKbdListener, getItemFields, ribbonEntryKey } from "./action_ribbon.js";
 import { openBatchReclassifyModal } from "./batch_modals.js";
 import { renderClassificationTracePanel } from "./classification_trace.js";
-import { closeAnimatedModal, openConfirmModal, setModalCompact, showAnimatedModal } from "./modals.js";
+import { attachInlineLabelCreator } from "./label_picker.js";
+import { closeAnimatedModal, openConfirmModal, setModalStepper, showAnimatedModal } from "./modals.js";
 import { animatePageRotation, buildRotateButtonsHtml, rotateVaultDocumentPage } from "./page_rotation.js";
 import { loadSettings } from "./settings.js";
 import { $, state } from "./state.js";
@@ -10,64 +12,11 @@ import { navigateToVaultDocument, switchTab } from "./tabs.js";
 import {
   REASON_LABELS, api, bindPreviewSwitcher, buildCategoryOptions, collectLearnRulePayload,
   esc, extractRuleClue, formatLabelDisplay, getPreviewPageNumber, handleActionError,
-  renderLearnRuleBoxHtml, renderReliabilityTag, resolveCategoryValue, syncCategoryRuleFields,
+  renderLearnRuleBoxHtml, renderReliabilityTag, syncCategoryRuleFields,
   toast, updateLivePathPreview,
 } from "./utils.js";
 import { openFullFilePreview } from "./viewer.js";
 import { refreshHealth } from "./vlm.js";
-
-let kbdListenerBound = false;
-
-function ensureStepperKbdListener() {
-  if (kbdListenerBound) return;
-  kbdListenerBound = true;
-  document.addEventListener("keydown", (e) => {
-    const modal = $("#doc-modal");
-    const root = $("#action-stepper-root");
-    const reasoningModal = $("#reasoning-modal");
-    if (!modal || modal.classList.contains("hidden") || !root || !root.isConnected) return;
-    if (reasoningModal && !reasoningModal.classList.contains("hidden")) return;
-    if ($("#confirm-modal-panel")) return;
-
-    const tag = (e.target && e.target.tagName ? e.target.tagName : "").toLowerCase();
-    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-      e.preventDefault();
-      $("#stepper-primary-btn")?.click();
-      return;
-    }
-    if (tag === "input" || tag === "textarea" || tag === "select" || tag === "button") return;
-
-    if (e.key === "Enter") {
-      e.preventDefault();
-      $("#stepper-primary-btn")?.click();
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      $("#stepper-next-btn")?.click();
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      $("#stepper-prev-btn")?.click();
-    }
-  });
-}
-
-function getItemFields(entry) {
-  if (entry.kind === "review") {
-    const item = entry.data;
-    return {
-      date: String(item.suggested_date || ""),
-      category: String(item.suggested_category || "Other"),
-      title: String(item.suggested_title || item.original_filename || ""),
-      filename: String(item.original_filename || "document.pdf"),
-    };
-  }
-  const doc = entry.data;
-  return {
-    date: String(doc.doc_date || ""),
-    category: String(doc.category || "Other"),
-    title: String(doc.title || doc.original_filename || ""),
-    filename: String(doc.vault_rel_path || doc.original_filename || "document.pdf"),
-  };
-}
 
 export function openActionStepper(initialItems, { startIndex = 0, onChanged = null } = {}) {
   const queue = Array.isArray(initialItems) ? initialItems.map((it) => ({ ...it })) : [];
@@ -76,12 +25,15 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
   ensureStepperKbdListener();
   const modal = $("#doc-modal");
   let currentIdx = Math.max(0, Math.min(Number(startIndex) || 0, queue.length - 1));
+  let ribbon = null;
 
   const finishIfEmpty = async () => {
     if (typeof onChanged === "function") await onChanged();
     if (!queue.length) {
+      const stillBusy = ribbon?.hasInFlight() || false;
+      ribbon?.stopPolling();
       closeAnimatedModal(modal);
-      toast("All clear — no documents remaining");
+      toast(stillBusy ? "Remaining item(s) still reclassifying in the background…" : "All clear — no documents remaining");
       return true;
     }
     const byReview = new Map((state.reviewItems || []).map((r) => [r.id, r]));
@@ -95,7 +47,35 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
     return false;
   };
 
-  const renderCurrent = () => {
+  const advanceQueueAfterRemove = async () => {
+    queue.splice(currentIdx, 1);
+    refreshHealth();
+    await finishIfEmpty();
+  };
+
+  const confirmDeleteCurrent = ({ title, bodyHtml, confirmLabel, url, confirmPath, successMsg }) => {
+    openConfirmModal({
+      title, bodyHtml, confirmLabel,
+      onCancel: () => renderCurrent(),
+      onConfirm: async () => {
+        try {
+          await api(url, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ confirm_path: confirmPath }),
+          });
+          toast(successMsg);
+          await advanceQueueAfterRemove();
+          return true;
+        } catch (err) {
+          toast(err.message, true);
+          return false;
+        }
+      },
+    });
+  };
+
+  const renderCurrent = (renderOpts = {}) => {
     const entry = queue[currentIdx];
     if (!entry) return;
     const isReview = entry.kind === "review";
@@ -125,22 +105,20 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
     if (isReview && existingCatMatch && base.category.toLowerCase() === "other") {
       base.category = existingCatMatch;
     }
-    const sugBannerHtml = sugLabel && !(isReview && existingCatMatch)
+    const sugBannerHtml = !isReview && sugLabel
       ? `<div id="stepper-sug-banner" class="banner-warn banner-warn-row" style="align-items:center;">
            <div><strong>${existingCatMatch ? "Matching Label Ready:" : "Suggested New Label:"}</strong> <code>${esc(formatLabelDisplay(existingCatMatch || sugLabel))}</code></div>
-           <div style="display:flex; gap:6px;">${
-             isReview
-               ? `<button id="stepper-use-sug-btn" type="button" class="btn btn-primary btn-xs">Use Suggested</button>
-                  <button id="stepper-custom-sug-btn" type="button" class="btn btn-secondary btn-xs">Custom…</button>`
-               : `<button id="stepper-apply-sug-btn" type="button" class="btn btn-primary btn-xs">${existingCatMatch ? "Move to Label" : "Create &amp; Move"}</button>
-                  <button id="stepper-dismiss-sug-btn" type="button" class="btn btn-secondary btn-xs">Dismiss</button>`
-           }</div>
+           <div style="display:flex; gap:6px;">
+             <button id="stepper-apply-sug-btn" type="button" class="btn btn-primary btn-xs">${existingCatMatch ? "Move to Label" : "Create &amp; Move"}</button>
+             <button id="stepper-dismiss-sug-btn" type="button" class="btn btn-secondary btn-xs">Dismiss</button>
+           </div>
          </div>`
       : "";
 
+    const hasSugUi = Boolean(sugBannerHtml || (isReview && sugLabel && !existingCatMatch));
     const rawReasons = isReview
       ? (obj.review_reasons || [])
-          .filter((r) => !(sugBannerHtml && (r === "new_category" || r === "other_category")))
+          .filter((r) => !(hasSugUi && (r === "new_category" || r === "other_category")))
           .map((r) => REASON_LABELS[r] || r)
       : (Array.isArray(obj.reliability_reasons) ? obj.reliability_reasons : []);
     const reasonsHtml = rawReasons.length
@@ -163,14 +141,19 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
 
     const learnClueDefault = extractRuleClue(base.title, obj.original_filename, obj.reason);
     const secondaryActionsHtml = isReview
-      ? `<button id="stepper-dismiss-btn" type="button" class="btn btn-ghost-danger">Dismiss (Keep Original)</button>`
+      ? `<button id="stepper-reclassify-btn" type="button" class="btn btn-secondary">Reclassify with AI</button>
+         <button id="stepper-dismiss-btn" type="button" class="btn btn-ghost-danger">Dismiss (Keep Original)</button>
+         <button id="stepper-delete-review-btn" type="button" class="btn btn-ghost-danger">Delete File…</button>`
       : `<button id="stepper-reclassify-btn" type="button" class="btn btn-secondary">Reclassify with AI</button>
          <button id="stepper-delete-btn" type="button" class="btn btn-ghost-danger">Delete…</button>`;
     const markAllBtnHtml = verifyRemaining > 1
       ? `<button id="stepper-verify-all-btn" type="button" class="btn btn-secondary btn-xs">Mark All Verified (${verifyRemaining})…</button>`
       : "";
+    const animateAdvance = Boolean(renderOpts?.animateAdvance);
 
-    setModalCompact(false);
+    setModalStepper(true);
+    const modalBodyEl = $("#modal-body");
+    if (modalBodyEl) modalBodyEl.scrollTop = 0;
     $("#modal-title").textContent = isReview
       ? `Review: ${obj.original_filename}`
       : `Verify: ${obj.title || obj.original_filename}`;
@@ -179,9 +162,9 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
       <div id="action-stepper-root" class="stepper-shell">
         <div class="stepper-header-bar">
           <div class="stepper-progress-group">
-            <span class="stepper-count-pill">Item ${currentIdx + 1} of ${total}</span>
+            <span id="stepper-count-pill" class="stepper-count-pill">Item ${currentIdx + 1} of ${total}</span>
             <div class="stepper-progress-track" aria-hidden="true">
-              <div class="stepper-progress-fill" style="width:${pct}%"></div>
+              <div id="stepper-progress-fill" class="stepper-progress-fill" style="width:${pct}%"></div>
             </div>
             ${kindBadge}
           </div>
@@ -191,8 +174,9 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
             <button id="stepper-next-btn" type="button" class="btn btn-secondary btn-xs" ${total <= 1 ? "disabled" : ""}>Skip →</button>
           </div>
         </div>
+        <div id="stepper-ribbon-mount"></div>
 
-        <div class="doc-card" style="box-shadow:none; border:none; padding:0;">
+        <div class="doc-card stepper-stage-body ${animateAdvance ? "is-entering" : ""}" style="box-shadow:none; border:none; padding:0;">
           <div class="preview-pane">
             <div class="preview-frame" title="Click to preview full document">
               ${firstImg ? `<img class="preview-img" src="${firstImg}" alt="Preview" />` : `<span class="muted">No preview</span>`}
@@ -209,10 +193,9 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
 
           <div class="doc-meta-pane">
             <div class="doc-card-header">
-              <div class="muted" style="font-size:12px;">
+              <div class="muted" style="font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(obj.original_filename)}">
                 Original: <strong>${esc(obj.original_filename)}</strong> · Source: ${esc(obj.source_mode || "watcher")}
               </div>
-              <button id="stepper-preview-btn" type="button" class="btn btn-secondary btn-xs">Preview PDF / Full</button>
             </div>
 
             ${reasonsHtml}
@@ -226,14 +209,14 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
               </label>
               <label class="field">
                 <span>Label</span>
-                <select id="stepper-cat" class="inp-cat">${buildCategoryOptions(base.category, sugLabel, { includeCustom: true })}</select>
-                <input id="stepper-custom-cat" class="inp-custom-cat custom-cat-inline hidden" type="text" placeholder="e.g. Personal Correspondence" />
+                <select id="stepper-cat" class="inp-cat">${buildCategoryOptions(base.category, isReview ? sugLabel : "")}</select>
               </label>
               <label class="field">
                 <span>Title</span>
                 <input id="stepper-title" class="inp-title" type="text" value="${esc(base.title)}" />
               </label>
             </div>
+            <div id="stepper-label-picker-host" class="label-picker-host"></div>
 
             <label id="stepper-add-cat-row" class="checkbox-field hidden" style="font-size:12px;">
               <input id="stepper-add-cat-cb" type="checkbox" />
@@ -311,10 +294,10 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
 
     const openPreview = () => openFullFilePreview(fullFileUrl, base.title, base.filename, {
       docId: isReview ? null : obj.id,
+      doc: isReview ? null : obj,
       onBack: () => renderCurrent(),
     });
     bodyEl.querySelector(".preview-frame")?.addEventListener("click", openPreview);
-    $("#stepper-preview-btn")?.addEventListener("click", openPreview);
 
     if (!isReview) {
       const previewFrameEl = bodyEl.querySelector(".preview-frame");
@@ -359,8 +342,8 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
       });
     }
 
-    const getChosenCat = (fallback = "") =>
-      resolveCategoryValue($("#stepper-cat"), $("#stepper-custom-cat"), fallback);
+    let labelCtrl = null;
+    const getChosenCat = (fallback = "") => (labelCtrl ? labelCtrl.getEffectiveCategory() : "") || fallback;
 
     const hasEdits = () =>
       ($("#stepper-date")?.value.trim() || "") !== base.date.trim() ||
@@ -369,7 +352,7 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
 
     const syncFormState = () => {
       syncCategoryRuleFields({
-        catSel: $("#stepper-cat"), customInp: $("#stepper-custom-cat"), baseCategory: base.category,
+        labelCtrl, baseCategory: base.category,
         addRow: $("#stepper-add-cat-row"), addCb: $("#stepper-add-cat-cb"), addLbl: $("#stepper-add-cat-label"),
         learnBox: $("#stepper-learn-box"), learnCb: $("#stepper-learn-cb"), learnKw: $("#stepper-learn-kw"),
         learnLbl: $("#stepper-learn-label"), previewEl: $("#stepper-learn-preview"),
@@ -380,24 +363,21 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
 
     const handleInputUpdate = () => {
       syncFormState();
-      updateLivePathPreview(bodyEl, base.filename);
+      updateLivePathPreview(bodyEl, base.filename, getChosenCat(base.category));
     };
-    ["#stepper-date", "#stepper-cat", "#stepper-custom-cat", "#stepper-title"].forEach((sel) => {
+    labelCtrl = attachInlineLabelCreator({
+      selectEl: $("#stepper-cat"),
+      hostEl: $("#stepper-label-picker-host"),
+      suggestedNewLabel: isReview && !existingCatMatch ? sugLabel : "",
+      onChange: handleInputUpdate,
+    });
+    ["#stepper-date", "#stepper-title"].forEach((sel) => {
       $(sel)?.addEventListener("input", handleInputUpdate);
       $(sel)?.addEventListener("change", handleInputUpdate);
     });
     $("#stepper-learn-cb")?.addEventListener("change", syncFormState);
     $("#stepper-learn-kw")?.addEventListener("input", syncFormState);
     syncFormState();
-    $("#stepper-use-sug-btn")?.addEventListener("click", () => {
-      if ($("#stepper-cat") && sugLabel) { $("#stepper-cat").value = sugLabel; handleInputUpdate(); }
-    });
-    $("#stepper-custom-sug-btn")?.addEventListener("click", () => {
-      if (!$("#stepper-cat")) return;
-      $("#stepper-cat").value = "__custom__";
-      handleInputUpdate();
-      $("#stepper-custom-cat")?.focus();
-    });
     $("#stepper-apply-sug-btn")?.addEventListener("click", async () => {
       const b = $("#stepper-apply-sug-btn");
       if (b) b.disabled = true;
@@ -409,10 +389,8 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
         });
         await api(`/api/documents/${obj.id}/verify`, { method: "POST" });
         toast(`Moved -> ${formatLabelDisplay(sugLabel)}`);
-        queue.splice(currentIdx, 1);
         await loadSettings();
-        refreshHealth();
-        await finishIfEmpty();
+        await advanceQueueAfterRemove();
       } catch (err) {
         toast(err.message, true);
         if (b) b.disabled = false;
@@ -442,19 +420,22 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
       });
     });
 
+    ribbon?.clearUpdated(ribbonEntryKey(entry));
+    ribbon?.renderRibbon($("#stepper-ribbon-mount"));
+
     $("#stepper-prev-btn")?.addEventListener("click", () => {
-      if (currentIdx > 0) { currentIdx -= 1; renderCurrent(); }
+      if (currentIdx > 0) { currentIdx -= 1; renderCurrent({ animateAdvance: true }); }
     });
     $("#stepper-next-btn")?.addEventListener("click", () => {
-      if (queue.length > 1) { currentIdx = (currentIdx + 1) % queue.length; renderCurrent(); }
+      if (queue.length > 1) { currentIdx = (currentIdx + 1) % queue.length; renderCurrent({ animateAdvance: true }); }
     });
 
     $("#stepper-primary-btn")?.addEventListener("click", async () => {
       const btn = $("#stepper-primary-btn");
       const chosenCat = getChosenCat(base.category);
-      if (!chosenCat) {
-        toast("Please enter a custom label", true);
-        $("#stepper-custom-cat")?.focus();
+      if (labelCtrl?.isCreatorOpen() && !labelCtrl.getEffectiveCategory()) {
+        toast("Enter a name for the new label, or click × to cancel.", true);
+        labelCtrl.focusNameInput();
         return;
       }
       if (btn) btn.disabled = true;
@@ -488,9 +469,7 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
           await api(`/api/documents/${obj.id}/verify`, { method: "POST" });
           toast(`Verified "${obj.title || obj.original_filename}"`);
         }
-        queue.splice(currentIdx, 1);
-        refreshHealth();
-        await finishIfEmpty();
+        await advanceQueueAfterRemove();
       } catch (err) {
         handleActionError(err);
         if (btn) btn.disabled = false;
@@ -503,52 +482,55 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
       try {
         await api(`/api/review/${obj.id}/dismiss`, { method: "POST" });
         toast("Dismissed from queue (original kept untouched)");
-        queue.splice(currentIdx, 1);
-        refreshHealth();
-        await finishIfEmpty();
+        await advanceQueueAfterRemove();
       } catch (err) {
         toast(err.message, true);
         if (btn) btn.disabled = false;
       }
     });
 
-    $("#stepper-reclassify-btn")?.addEventListener("click", () => {
-      openBatchReclassifyModal([obj], {
-        onBack: () => renderCurrent(),
-        clearSelection: false,
+    $("#stepper-delete-review-btn")?.addEventListener("click", () => {
+      const dupNote = obj.duplicate_document
+        ? `<p class="muted" style="margin:0;">The duplicate copy already filed in your Vault (<code>${esc(obj.duplicate_document.vault_rel_path)}</code>) will not be affected.</p>`
+        : "";
+      confirmDeleteCurrent({
+        title: "Delete Incoming File?",
+        bodyHtml: `<p style="margin:0;">Move <strong>${esc(obj.original_filename)}</strong> to the Trash and remove it from the review queue?</p>${dupNote}<div class="field"><span>Incoming File Path</span><div class="danger-path-box">${esc(obj.source_path)}</div></div>`,
+        confirmLabel: "Move File to Trash",
+        url: `/api/review/${encodeURIComponent(obj.id)}`,
+        confirmPath: obj.source_path,
+        successMsg: `Deleted ${obj.original_filename}`,
       });
     });
 
-    $("#stepper-delete-btn")?.addEventListener("click", () => {
-      openConfirmModal({
-        title: "Confirm Permanent Deletion",
-        bodyHtml: `
-          <p style="margin:0;">Permanently delete <strong>${esc(obj.title)}</strong> (${esc(obj.category)}) from your Vault?</p>
-          <div class="field">
-            <span>Exact File Path to Delete</span>
-            <div class="danger-path-box">${esc(obj.vault_abs_path)}</div>
-          </div>`,
-        confirmLabel: "Delete Permanently",
-        onCancel: () => renderCurrent(),
-        onConfirm: async () => {
-          try {
-            await api(`/api/documents/${obj.id}`, {
-              method: "DELETE",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ confirm_path: obj.vault_abs_path }),
-            });
-            toast(`Deleted ${obj.vault_rel_path}`);
-            queue.splice(currentIdx, 1);
-            refreshHealth();
-            await finishIfEmpty();
-            return true;
-          } catch (err) {
-            toast(err.message, true);
-            return false;
-          }
-        },
+    $("#stepper-reclassify-btn")?.addEventListener("click", () => {
+      openBatchReclassifyModal([
+        isReview
+          ? {
+              id: obj.id,
+              kind: "review",
+              title: base.title,
+              category: base.category,
+              vault_rel_path: `Pending Filing · ${obj.original_filename}`,
+              original_filename: obj.original_filename,
+            }
+          : obj,
+      ], {
+        onBack: () => renderCurrent(),
+        clearSelection: false,
+        isReviewItem: isReview,
+        onSubmit: (overrides) => ribbon?.submitReclassify(entry, overrides),
       });
     });
+
+    $("#stepper-delete-btn")?.addEventListener("click", () => confirmDeleteCurrent({
+      title: "Confirm Permanent Deletion",
+      bodyHtml: `<p style="margin:0;">Permanently delete <strong>${esc(obj.title)}</strong> (${esc(obj.category)}) from your Vault?</p><div class="field"><span>Exact File Path to Delete</span><div class="danger-path-box">${esc(obj.vault_abs_path)}</div></div>`,
+      confirmLabel: "Delete Permanently",
+      url: `/api/documents/${obj.id}`,
+      confirmPath: obj.vault_abs_path,
+      successMsg: `Deleted ${obj.vault_rel_path}`,
+    }));
 
     $("#stepper-verify-all-btn")?.addEventListener("click", () => {
       openConfirmModal({
@@ -580,6 +562,22 @@ export function openActionStepper(initialItems, { startIndex = 0, onChanged = nu
       });
     });
   };
+
+  ribbon = createRibbonController({
+    modal,
+    queue,
+    getCurrentIdx: () => currentIdx,
+    setCurrentIdx: (idx) => { currentIdx = idx; },
+    onSelectKey: (key) => {
+      const targetIdx = queue.findIndex((q) => ribbonEntryKey(q) === key);
+      if (targetIdx >= 0 && targetIdx !== currentIdx) {
+        currentIdx = targetIdx;
+        renderCurrent({ animateAdvance: true });
+      }
+    },
+    onRenderCurrent: renderCurrent,
+    onChanged,
+  });
 
   renderCurrent();
   showAnimatedModal(modal);

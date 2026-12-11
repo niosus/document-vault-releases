@@ -1,47 +1,87 @@
-/** Interactive drag-and-drop folder tree & filename mask token builders. */
+/** Interactive drag-and-drop unified Vault Path Template token builder. */
 
 import { $ } from "./state.js";
 import { scheduleDebouncedSettingsSave, updateSettingsPathPreview } from "./settings.js";
 
-const MASK_TOKENS = [
-  { key: "category", label: "Category", token: "{category}", cls: "mask-tok-category" },
-  { key: "year", label: "Year", token: "{year}", cls: "mask-tok-year" },
-  { key: "date", label: "Date", token: "{date}", cls: "mask-tok-date" },
-  { key: "title", label: "Title", token: "{title}", cls: "mask-tok-title" },
+export const MASK_TOKENS = [
+  { key: "category", label: "Category", token: "{category}", cls: "mask-tok-category", tip: "Full label path including sublabels (e.g. Housing/Property Taxes)" },
+  { key: "root_category", label: "Root Category", token: "{root_category}", cls: "mask-tok-root-category", tip: "Top-level label only, without sublabel folders (e.g. Housing)" },
+  { key: "year", label: "Year", token: "{year}", cls: "mask-tok-year", tip: "4-digit year (2026) or Undated" },
+  { key: "month", label: "Month Number", token: "{month}", cls: "mask-tok-month", tip: "Zero-padded month number (01–12)" },
+  { key: "month_name", label: "Month Name", token: "{month_name}", cls: "mask-tok-month-name", tip: "Full English month name (January–December)" },
+  { key: "day", label: "Day", token: "{day}", cls: "mask-tok-day", tip: "Zero-padded day of month (01–31)" },
+  { key: "quarter", label: "Quarter", token: "{quarter}", cls: "mask-tok-quarter", tip: "Calendar quarter (Q1–Q4)" },
+  { key: "date", label: "Date", token: "{date}", cls: "mask-tok-date", tip: "Full formatted document date" },
+  { key: "title", label: "Title", token: "{title}", cls: "mask-tok-title", tip: "Document title using your Multi-Word Separator" },
 ];
 const MASK_TOKEN_MAP = Object.fromEntries(MASK_TOKENS.map((t) => [t.key, t]));
-const MASK_SEP_CYCLES = {
-  tree: ["/", " - ", "-", "_", " "],
-  filename: [" ", " - ", "-", "_"],
-};
+const MASK_TOKEN_KEYS_PATTERN = MASK_TOKENS.map((t) => t.key).join("|");
+const MASK_SEP_CYCLE = ["/", " ", " - ", "-", "_"];
+const DEFAULT_MASK_SEP = " ";
 
-const maskBuilderConfigs = {
-  tree: {
-    kind: "tree",
-    label: "Folder Tree",
-    inputSel: "#set-tree-template",
-    builderSel: "#tree-mask-builder",
-    canvasSel: "#tree-mask-canvas",
-    toggleSel: "#toggle-tree-raw-btn",
-    defaultSep: "/",
-  },
-  filename: {
-    kind: "filename",
-    label: "Filename Mask",
-    inputSel: "#set-filename-mask",
-    builderSel: "#filename-mask-builder",
-    canvasSel: "#filename-mask-canvas",
-    toggleSel: "#toggle-filename-raw-btn",
-    defaultSep: " ",
-  },
-};
+function applySepSample(text) {
+  const sep = $("#set-title-separator")?.value || "space";
+  if (sep === "underscore" || sep === "_") return text.replace(/[\s_]+/g, "_");
+  if (sep === "hyphen" || sep === "-") return text.replace(/[\s-]+/g, "-");
+  return text;
+}
+
+function getDateSample() {
+  const fmt = $("#set-date-format")?.value || "YYYY-MM-DD";
+  switch (fmt) {
+    case "YYYY.MM.DD": return "2026.03.14";
+    case "YYYY_MM_DD": return "2026_03_14";
+    case "DD-MM-YYYY": return "14-03-2026";
+    case "DD.MM.YYYY": return "14.03.2026";
+    case "MM-DD-YYYY": return "03-14-2026";
+    default: return "2026-03-14";
+  }
+}
+
+function getBlockExampleText(key) {
+  switch (key) {
+    case "category": return `Housing/${applySepSample("Property Taxes")}`;
+    case "root_category": return "Housing";
+    case "year": return "2026";
+    case "month": return "03";
+    case "month_name": return "March";
+    case "day": return "14";
+    case "quarter": return "Q1";
+    case "date": return getDateSample();
+    case "title": return applySepSample("Acme Bill");
+    default: return "";
+  }
+}
 
 let activeMaskDrag = null;
-let activeMaskTarget = "tree";
+
+export function joinUnifiedTemplate(treeTemplate, filenameMask) {
+  const tree = String(treeTemplate || "").trim();
+  const file = String(filenameMask || "").trim();
+  if (tree) {
+    return `${tree.replace(/\/+$/, "")}/${file.replace(/^\/+/, "")}`;
+  }
+  return file;
+}
+
+export function splitUnifiedTemplate(unifiedRaw) {
+  const raw = String(unifiedRaw || "");
+  const lastSlash = raw.lastIndexOf("/");
+  if (lastSlash >= 0) {
+    return {
+      treeTemplate: raw.slice(0, lastSlash).trim(),
+      filenameMask: raw.slice(lastSlash + 1).trim(),
+    };
+  }
+  return {
+    treeTemplate: "",
+    filenameMask: raw.trim(),
+  };
+}
 
 function parseMaskModel(templateStr) {
   const raw = String(templateStr || "");
-  const re = /\{(category|year|date|title)\}/g;
+  const re = new RegExp(`\\{(${MASK_TOKEN_KEYS_PATTERN})\\}`, "g");
   const matches = [];
   let match;
   while ((match = re.exec(raw)) !== null) {
@@ -77,7 +117,7 @@ function formatMaskSepLabel(value) {
   return value;
 }
 
-function insertMaskToken(model, key, insertIdx, defaultSep) {
+function insertMaskToken(model, key, insertIdx, defaultSep = DEFAULT_MASK_SEP) {
   const tokens = [...model.tokens];
   const seps = [...model.seps];
   const clampedIdx = Math.max(0, Math.min(tokens.length, insertIdx));
@@ -116,28 +156,35 @@ function moveMaskToken(model, fromIdx, toIdx) {
   return { ...model, tokens };
 }
 
-function commitMaskModel(kind, model) {
-  const cfg = maskBuilderConfigs[kind];
-  const input = $(cfg.inputSel);
-  if (input) {
-    input.value = serializeMaskModel(model);
-  }
-  renderMaskCanvas(kind, model);
-  updateSettingsPathPreview();
-  scheduleDebouncedSettingsSave();
+function syncHiddenInputsFromUnified(rawPath) {
+  const { treeTemplate, filenameMask } = splitUnifiedTemplate(rawPath);
+  const treeInput = $("#set-tree-template");
+  const fileInput = $("#set-filename-mask");
+  if (treeInput) treeInput.value = treeTemplate;
+  if (fileInput) fileInput.value = filenameMask;
 }
 
-function setActiveMaskTarget(kind) {
-  if (!maskBuilderConfigs[kind]) return;
-  activeMaskTarget = kind;
-  Object.values(maskBuilderConfigs).forEach((cfg) => {
-    const canvas = $(cfg.canvasSel);
-    if (canvas) canvas.classList.toggle("is-active-target", cfg.kind === kind);
-  });
-  const hint = $("#mask-pool-hint");
-  if (hint) {
-    hint.textContent = `Drag blocks into either template below, or click to add to ${maskBuilderConfigs[kind].label}`;
+function getEffectiveUnifiedTemplate() {
+  const pathInput = $("#set-path-template");
+  if (pathInput && pathInput.id === "set-path-template") {
+    return pathInput.value;
   }
+  return joinUnifiedTemplate(
+    $("#set-tree-template")?.value || "",
+    $("#set-filename-mask")?.value || ""
+  );
+}
+
+function commitMaskModel(model) {
+  const serialized = serializeMaskModel(model);
+  const pathInput = $("#set-path-template");
+  if (pathInput) {
+    pathInput.value = serialized;
+  }
+  syncHiddenInputsFromUnified(serialized);
+  renderMaskCanvas(model);
+  updateSettingsPathPreview();
+  scheduleDebouncedSettingsSave();
 }
 
 function hideMaskDropCaret(canvas) {
@@ -203,13 +250,12 @@ function showMaskDropCaret(canvas, clientX, clientY) {
   return index;
 }
 
-export function renderMaskCanvas(kind, explicitModel = null) {
-  const cfg = maskBuilderConfigs[kind];
-  const canvas = $(cfg.canvasSel);
-  const input = $(cfg.inputSel);
-  if (!canvas || !input) return;
+export function renderMaskCanvas(kindOrModel = null, maybeModel = null) {
+  const explicitModel = typeof kindOrModel === "string" ? maybeModel : kindOrModel;
+  const canvas = $("#path-mask-canvas");
+  if (!canvas) return;
 
-  const model = explicitModel ?? parseMaskModel(input.value);
+  const model = explicitModel ?? parseMaskModel(getEffectiveUnifiedTemplate());
   canvas.innerHTML = "";
   canvas._dropCaret = null;
 
@@ -231,20 +277,18 @@ export function renderMaskCanvas(kind, explicitModel = null) {
   model.tokens.forEach((key, index) => {
     if (index > 0) {
       const sepIdx = index - 1;
-      const sepVal = model.seps[sepIdx] ?? cfg.defaultSep;
+      const sepVal = model.seps[sepIdx] ?? DEFAULT_MASK_SEP;
       const sepBtn = document.createElement("button");
       sepBtn.type = "button";
-      sepBtn.className = "mask-sep-btn";
+      sepBtn.className = sepVal === "/" ? "mask-sep-btn is-folder-sep" : "mask-sep-btn";
       sepBtn.textContent = formatMaskSepLabel(sepVal);
-      sepBtn.title = "Click to cycle separator";
+      sepBtn.title = sepVal === "/" ? "Folder separator — click to cycle" : "Click to cycle separator";
       sepBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        setActiveMaskTarget(kind);
-        const curModel = parseMaskModel(input.value);
-        const cycle = MASK_SEP_CYCLES[kind] || [" "];
-        const curPos = cycle.indexOf(curModel.seps[sepIdx]);
-        curModel.seps[sepIdx] = cycle[(curPos + 1) % cycle.length];
-        commitMaskModel(kind, curModel);
+        const curModel = parseMaskModel(getEffectiveUnifiedTemplate());
+        const curPos = MASK_SEP_CYCLE.indexOf(curModel.seps[sepIdx]);
+        curModel.seps[sepIdx] = MASK_SEP_CYCLE[(curPos + 1) % MASK_SEP_CYCLE.length];
+        commitMaskModel(curModel);
       });
       canvas.appendChild(sepBtn);
     }
@@ -271,14 +315,13 @@ export function renderMaskCanvas(kind, explicitModel = null) {
     removeBtn.textContent = "×";
     removeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      setActiveMaskTarget(kind);
-      const curModel = parseMaskModel(input.value);
-      commitMaskModel(kind, removeMaskToken(curModel, index));
+      const curModel = parseMaskModel(getEffectiveUnifiedTemplate());
+      commitMaskModel(removeMaskToken(curModel, index));
     });
     block.appendChild(removeBtn);
 
     block.addEventListener("dragstart", (e) => {
-      activeMaskDrag = { source: "canvas", fromKind: kind, fromIndex: index, key };
+      activeMaskDrag = { source: "canvas", fromIndex: index, key };
       block.classList.add("is-dragging");
       if (e.dataTransfer) {
         e.dataTransfer.effectAllowed = "copyMove";
@@ -301,6 +344,12 @@ export function renderMaskCanvas(kind, explicitModel = null) {
     suffixEl.textContent = model.suffix;
     canvas.appendChild(suffixEl);
   }
+
+  const extChip = document.createElement("span");
+  extChip.className = "mask-ext-chip";
+  extChip.textContent = ".pdf";
+  extChip.title = "File extension";
+  canvas.appendChild(extChip);
 }
 
 function renderMaskPool() {
@@ -324,14 +373,19 @@ function renderMaskPool() {
     text.textContent = tok.label;
     btn.appendChild(text);
 
-    btn.title = `Drag into a template, or click to add ${tok.label}`;
+    const exText = getBlockExampleText(tok.key);
+    if (exText) {
+      const ex = document.createElement("span");
+      ex.className = "mask-block-ex";
+      ex.textContent = exText;
+      btn.appendChild(ex);
+    }
+
+    btn.title = `${tok.tip || tok.label} — Drag into template or click to add`;
 
     btn.addEventListener("click", () => {
-      const cfg = maskBuilderConfigs[activeMaskTarget] || maskBuilderConfigs.tree;
-      const input = $(cfg.inputSel);
-      if (!input) return;
-      const model = parseMaskModel(input.value);
-      commitMaskModel(cfg.kind, insertMaskToken(model, tok.key, model.tokens.length, cfg.defaultSep));
+      const model = parseMaskModel(getEffectiveUnifiedTemplate());
+      commitMaskModel(insertMaskToken(model, tok.key, model.tokens.length, DEFAULT_MASK_SEP));
     });
 
     btn.addEventListener("dragstart", (e) => {
@@ -344,7 +398,7 @@ function renderMaskPool() {
 
     btn.addEventListener("dragend", () => {
       activeMaskDrag = null;
-      Object.values(maskBuilderConfigs).forEach((cfg) => hideMaskDropCaret($(cfg.canvasSel)));
+      hideMaskDropCaret($("#path-mask-canvas"));
     });
 
     pool.appendChild(btn);
@@ -352,78 +406,75 @@ function renderMaskPool() {
 }
 
 export function renderMaskBuilders() {
-  renderMaskCanvas("tree");
-  renderMaskCanvas("filename");
+  renderMaskPool();
+  renderMaskCanvas();
 }
 
 export function initMaskBuilders() {
   renderMaskPool();
-  setActiveMaskTarget(activeMaskTarget);
+  const hint = $("#mask-pool-hint");
+  if (hint) {
+    hint.textContent = "Drag blocks into the path template below, or click to add";
+  }
 
-  Object.values(maskBuilderConfigs).forEach((cfg) => {
-    const { kind } = cfg;
-    const canvas = $(cfg.canvasSel);
-    const builder = $(cfg.builderSel);
-    const input = $(cfg.inputSel);
-    const toggleBtn = $(cfg.toggleSel);
+  const canvas = $("#path-mask-canvas");
+  const builder = $("#path-mask-builder");
+  const input = $("#set-path-template");
+  const toggleBtn = $("#toggle-path-raw-btn");
 
-    if (canvas && input) {
-      canvas.addEventListener("click", () => setActiveMaskTarget(kind));
-      canvas.addEventListener("focus", () => setActiveMaskTarget(kind));
+  if (canvas) {
+    canvas.addEventListener("dragover", (e) => {
+      if (!activeMaskDrag) return;
+      e.preventDefault();
+      canvas.classList.add("is-drag-over");
+      showMaskDropCaret(canvas, e.clientX, e.clientY);
+    });
 
-      canvas.addEventListener("dragover", (e) => {
-        if (!activeMaskDrag) return;
-        e.preventDefault();
-        canvas.classList.add("is-drag-over");
-        showMaskDropCaret(canvas, e.clientX, e.clientY);
-      });
-
-      canvas.addEventListener("dragleave", (e) => {
-        if (!e.relatedTarget || (typeof canvas.contains === "function" && !canvas.contains(e.relatedTarget))) {
-          hideMaskDropCaret(canvas);
-        }
-      });
-
-      canvas.addEventListener("drop", (e) => {
-        e.preventDefault();
-        let drag = activeMaskDrag;
-        if (!drag && e.dataTransfer) {
-          try {
-            drag = JSON.parse(e.dataTransfer.getData("text/plain") || "null");
-          } catch {
-            drag = null;
-          }
-        }
-        const insertIdx = showMaskDropCaret(canvas, e.clientX, e.clientY);
+    canvas.addEventListener("dragleave", (e) => {
+      if (!e.relatedTarget || (typeof canvas.contains === "function" && !canvas.contains(e.relatedTarget))) {
         hideMaskDropCaret(canvas);
-        activeMaskDrag = null;
-        if (!drag || !drag.key) return;
+      }
+    });
 
-        setActiveMaskTarget(kind);
-        const model = parseMaskModel(input.value);
-        if (drag.source === "canvas" && drag.fromKind === kind && Number.isInteger(drag.fromIndex)) {
-          commitMaskModel(kind, moveMaskToken(model, drag.fromIndex, insertIdx));
-        } else {
-          commitMaskModel(kind, insertMaskToken(model, drag.key, insertIdx, cfg.defaultSep));
+    canvas.addEventListener("drop", (e) => {
+      e.preventDefault();
+      let drag = activeMaskDrag;
+      if (!drag && e.dataTransfer) {
+        try {
+          drag = JSON.parse(e.dataTransfer.getData("text/plain") || "null");
+        } catch {
+          drag = null;
         }
-      });
-    }
+      }
+      const insertIdx = showMaskDropCaret(canvas, e.clientX, e.clientY);
+      hideMaskDropCaret(canvas);
+      activeMaskDrag = null;
+      if (!drag || !drag.key) return;
 
-    if (toggleBtn && builder && input) {
-      toggleBtn.addEventListener("click", () => {
-        const showingRaw = !input.classList.contains("hidden");
-        if (showingRaw) {
-          input.classList.add("hidden");
-          builder.classList.remove("hidden");
-          toggleBtn.textContent = "Edit as text";
-          renderMaskCanvas(kind);
-        } else {
-          builder.classList.add("hidden");
-          input.classList.remove("hidden");
-          toggleBtn.textContent = "Use blocks";
-          if (typeof input.focus === "function") input.focus();
-        }
-      });
-    }
-  });
+      const model = parseMaskModel(getEffectiveUnifiedTemplate());
+      if (drag.source === "canvas" && Number.isInteger(drag.fromIndex)) {
+        commitMaskModel(moveMaskToken(model, drag.fromIndex, insertIdx));
+      } else {
+        commitMaskModel(insertMaskToken(model, drag.key, insertIdx, DEFAULT_MASK_SEP));
+      }
+    });
+  }
+
+  if (toggleBtn && builder && input) {
+    toggleBtn.addEventListener("click", () => {
+      const showingRaw = !input.classList.contains("hidden");
+      if (showingRaw) {
+        input.classList.add("hidden");
+        builder.classList.remove("hidden");
+        toggleBtn.textContent = "Edit as text";
+        syncHiddenInputsFromUnified(input.value);
+        renderMaskCanvas();
+      } else {
+        builder.classList.add("hidden");
+        input.classList.remove("hidden");
+        toggleBtn.textContent = "Use blocks";
+        if (typeof input.focus === "function") input.focus();
+      }
+    });
+  }
 }

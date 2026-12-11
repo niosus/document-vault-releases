@@ -1,10 +1,11 @@
 /** Settings load/autosave, live path preview, prompt editor, folder picker/browser, and form listeners. */
 
 import { closeAnimatedModal, setModalCompact, showAnimatedModal } from "./modals.js";
-import { renderMaskBuilders, renderMaskCanvas } from "./settings_masks.js";
+import { joinUnifiedTemplate, renderMaskBuilders, renderMaskCanvas, splitUnifiedTemplate } from "./settings_masks.js";
 import { fetchVlmModels, updateModelSelectButtons } from "./settings_models.js";
 import { renderFilingRules } from "./settings_rules.js";
 import { renderCategoryTree } from "./settings_taxonomy.js";
+import { initVlmSettingsUi, syncVlmSettingsUi } from "./settings_vlm_ui.js";
 import { $, state } from "./state.js";
 import { applyInvertDocsDark, getStoredInvertDocsDark } from "./theme.js";
 import { api, esc, syncLegacyMigrationRows, toast } from "./utils.js";
@@ -130,6 +131,9 @@ export async function loadSettingsIntoForm() {
   $("#set-debounce").value = s.watcher_debounce_seconds;
   $("#set-tree-template").value = s.tree_template;
   $("#set-filename-mask").value = s.filename_mask;
+  if ($("#set-path-template")) {
+    $("#set-path-template").value = joinUnifiedTemplate(s.tree_template, s.filename_mask);
+  }
   $("#set-date-format").value = s.date_format || "YYYY-MM-DD";
   if ($("#set-title-separator")) {
     $("#set-title-separator").value = s.title_separator || "space";
@@ -162,6 +166,7 @@ export async function loadSettingsIntoForm() {
   renderCategoryTree([...s.categories]);
   renderFilingRules([...(s.filing_rules || [])]);
   renderMaskBuilders();
+  syncVlmSettingsUi();
   updatePromptPreviewAndBadge();
   syncLegacyMigrationRows(state.legacyUnknownYearCount);
   await fetchVlmModels($("#set-vlm-model"));
@@ -255,7 +260,7 @@ function collectSettingsPayload() {
   const filenameMask = $("#set-filename-mask").value.trim();
   const debounce = Number($("#set-debounce").value);
 
-  if (!dumpDir || !vaultDir || !processedName || !treeTemplate || !filenameMask) {
+  if (!dumpDir || !vaultDir || !processedName || !filenameMask) {
     return { valid: false, reason: "Required field empty" };
   }
   if (!Number.isFinite(debounce) || debounce < 0.5 || debounce > 30) {
@@ -389,38 +394,65 @@ export function initSettingsListeners() {
       ? "Hide Advanced Folder & Sync Options ▾"
       : "Advanced Folder & Sync Options ▸";
   });
+  initVlmSettingsUi();
+
   $("#set-threshold").addEventListener("input", (e) => {
     $("#threshold-val").textContent = Number(e.target.value).toFixed(2);
+    syncVlmSettingsUi();
   });
-  $("#set-threshold").addEventListener("change", () => saveSettingsAuto());
+  $("#set-threshold").addEventListener("change", () => {
+    syncVlmSettingsUi();
+    saveSettingsAuto();
+  });
   $("#set-max-progressive-pages")?.addEventListener("input", (e) => {
     const n = Number(e.target.value) || 6;
     if ($("#max-pages-val")) {
       $("#max-pages-val").textContent = `${n} page${n === 1 ? "" : "s"}`;
     }
+    syncVlmSettingsUi();
   });
-  $("#set-max-progressive-pages")?.addEventListener("change", () => saveSettingsAuto());
-  $("#set-vision-detail")?.addEventListener("change", () => saveSettingsAuto());
+  $("#set-max-progressive-pages")?.addEventListener("change", () => {
+    syncVlmSettingsUi();
+    saveSettingsAuto();
+  });
+  $("#set-vision-detail")?.addEventListener("change", () => {
+    syncVlmSettingsUi();
+    saveSettingsAuto();
+  });
   $("#set-category-suggestion-mode")?.addEventListener("change", () => {
     updatePromptPreviewAndBadge();
+    syncVlmSettingsUi();
     saveSettingsAuto();
   });
 
-  $("#set-tree-template").addEventListener("input", () => {
-    renderMaskCanvas("tree");
+  $("#set-path-template")?.addEventListener("input", (e) => {
+    const { treeTemplate, filenameMask } = splitUnifiedTemplate(e.target.value);
+    if ($("#set-tree-template")) $("#set-tree-template").value = treeTemplate;
+    if ($("#set-filename-mask")) $("#set-filename-mask").value = filenameMask;
+    renderMaskCanvas();
     updateSettingsPathPreview();
     scheduleDebouncedSettingsSave();
   });
-  $("#set-filename-mask").addEventListener("input", () => {
-    renderMaskCanvas("filename");
+  const syncPathFromHidden = () => {
+    if ($("#set-path-template")) {
+      $("#set-path-template").value = joinUnifiedTemplate(
+        $("#set-tree-template")?.value || "",
+        $("#set-filename-mask")?.value || ""
+      );
+    }
+    renderMaskCanvas();
     updateSettingsPathPreview();
     scheduleDebouncedSettingsSave();
-  });
+  };
+  $("#set-tree-template").addEventListener("input", syncPathFromHidden);
+  $("#set-filename-mask").addEventListener("input", syncPathFromHidden);
   $("#set-date-format").addEventListener("change", () => {
+    renderMaskBuilders();
     updateSettingsPathPreview();
     saveSettingsAuto();
   });
   $("#set-title-separator")?.addEventListener("change", () => {
+    renderMaskBuilders();
     updateSettingsPathPreview();
     saveSettingsAuto();
   });
@@ -434,8 +466,15 @@ export function initSettingsListeners() {
     "#set-vault-dir",
   ].forEach((sel) => {
     $(sel).addEventListener("change", () => {
-      if (sel === "#set-vlm-model") updateModelSelectButtons();
-      if (sel === "#set-title-language") updatePromptPreviewAndBadge();
+      if (sel === "#set-vlm-model") {
+        updateModelSelectButtons();
+        syncVlmSettingsUi();
+      }
+      if (sel === "#set-thinking-mode") syncVlmSettingsUi();
+      if (sel === "#set-title-language") {
+        updatePromptPreviewAndBadge();
+        syncVlmSettingsUi();
+      }
       saveSettingsAuto();
     });
   });

@@ -281,13 +281,15 @@ export function bindPreviewSwitcher(cardEl, previewImages) {
   });
 }
 
-export async function updateLivePathPreview(cardEl, filename) {
+export async function updateLivePathPreview(cardEl, filename, categoryOverride = "") {
   const dateVal = cardEl.querySelector(".inp-date").value;
   const catEl = cardEl.querySelector(".inp-cat");
   const customCatEl = cardEl.querySelector(".inp-custom-cat");
-  const catVal = catEl?.value === "__custom__"
-    ? (customCatEl?.value || "").trim() || "Other"
-    : (catEl?.value || "Other");
+  const catVal = String(categoryOverride || "").trim() || (
+    catEl?.value === "__custom__"
+      ? (customCatEl?.value || "").trim() || "Other"
+      : (catEl?.value || "Other")
+  );
   const titleVal = cardEl.querySelector(".inp-title").value;
   try {
     const { rel_path } = await api("/api/intake/preview-path", {
@@ -355,6 +357,7 @@ export function renderLearnRuleBoxHtml({
 }
 
 export function syncCategoryRuleFields({
+  labelCtrl,
   catSel,
   customInp,
   baseCategory,
@@ -367,23 +370,30 @@ export function syncCategoryRuleFields({
   learnLbl,
   previewEl,
 }) {
-  const isCustom = catSel?.value === "__custom__";
+  const isCustom = labelCtrl ? labelCtrl.isCreatorOpen() : catSel?.value === "__custom__";
   if (customInp) customInp.classList.toggle("hidden", !isCustom);
-  const chosenCat = resolveCategoryValue(catSel, customInp, isCustom ? "" : baseCategory);
+  const chosenCat = labelCtrl
+    ? labelCtrl.getEffectiveCategory()
+    : resolveCategoryValue(catSel, customInp, isCustom ? "" : baseCategory);
   if (addRow && addCb) {
     const known = (state.settings?.categories || []).some(
       (c) => c.toLowerCase() === chosenCat.toLowerCase()
     );
     addRow.classList.toggle("hidden", known || !chosenCat);
+    const key = chosenCat.toLowerCase();
     if (!known && chosenCat) {
-      addCb.checked = true;
+      if (addCb.dataset.lastAutoKey !== key) {
+        addCb.checked = true;
+        addCb.dataset.lastAutoKey = key;
+      }
       if (addLbl) addLbl.textContent = `Add "${formatLabelDisplay(chosenCat)}" to saved labels`;
     } else {
       addCb.checked = false;
+      delete addCb.dataset.lastAutoKey;
     }
   }
   const displayTarget = chosenCat || "custom label";
-  const catChanged = chosenCat.toLowerCase() !== String(baseCategory || "").toLowerCase();
+  const catChanged = Boolean(chosenCat) && chosenCat.toLowerCase() !== String(baseCategory || "").toLowerCase();
   if (learnBox) learnBox.classList.toggle("hidden", !isCustom && !catChanged && !learnCb?.checked);
   if (learnLbl) learnLbl.textContent = `Always file similar documents under ${formatLabelDisplay(displayTarget)}`;
   if (learnKw && learnCb) learnKw.classList.toggle("hidden", !learnCb.checked);

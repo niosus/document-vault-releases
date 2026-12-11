@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "0.3.21";
+  const APP_VERSION = "0.4.0";
 
   function sanitizeDemoVersion(raw) {
     const cleaned = String(raw || "").trim().replace(/^v/i, "");
@@ -489,11 +489,23 @@
 
   let db = createInitialState();
 
-  function normalizeLabelPath(raw, fallback = "") {
+  function formatSeparatorSegment(seg, titleSeparator) {
+    const clean = String(seg || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "";
+    if (titleSeparator === "underscore" || titleSeparator === "_") {
+      return clean.replace(/[\s_]+/g, "_");
+    }
+    if (titleSeparator === "hyphen" || titleSeparator === "-") {
+      return clean.replace(/[\s-]+/g, "-");
+    }
+    return clean;
+  }
+
+  function normalizeLabelPath(raw, fallback = "", titleSeparator = "space") {
     const parts = String(raw || "")
       .replace(/\\/g, "/")
       .split("/")
-      .map((s) => s.replace(/[<>:"|?*\x00-\x1f]/g, " ").trim())
+      .map((s) => formatSeparatorSegment(s.replace(/[<>:"|?*\x00-\x1f]/g, " "), titleSeparator))
       .filter((s) => s && !/^(19\d{2}|20\d{2})$/.test(s) && !["unknown year", "undated"].includes(s.toLowerCase()));
     return parts.length ? parts.join("/") : fallback;
   }
@@ -509,32 +521,51 @@
     return clean;
   }
 
+  const DEMO_MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+
   function formatPath(settings, dateStr, category, title, ext) {
     const sep = settings.title_separator || "space";
     const cleanDate = String(dateStr || "").trim() || "Undated";
+    const ymdMatch = /^((?:19|20)\d{2})-(\d{2})-(\d{2})/.exec(cleanDate);
     const yearMatch = /^((?:19|20)\d{2})/.exec(cleanDate);
     const year = yearMatch ? yearMatch[1] : "Undated";
-    const cleanCatPath = normalizeLabelPath(category, "Other");
-    const formattedCatPath = cleanCatPath
-      .split("/")
-      .map((seg) => formatTitleToken(seg, sep))
-      .join("/");
-    const flatCat = formatTitleToken(cleanCatPath.replace(/\//g, " "), sep);
+    const monthNum = ymdMatch ? Number(ymdMatch[2]) : 0;
+    const unknownMonth = formatSeparatorSegment("Unknown Month", sep);
+    const month = monthNum >= 1 && monthNum <= 12 ? String(monthNum).padStart(2, "0") : unknownMonth;
+    const monthName = monthNum >= 1 && monthNum <= 12 ? DEMO_MONTH_NAMES[monthNum - 1] : unknownMonth;
+    const day = ymdMatch ? ymdMatch[3] : formatSeparatorSegment("Unknown Day", sep);
+    const quarter = monthNum >= 1 && monthNum <= 12
+      ? `Q${Math.floor((monthNum - 1) / 3) + 1}`
+      : formatSeparatorSegment("Unknown Quarter", sep);
+    const cleanCatPath = normalizeLabelPath(category, "Other", sep);
+    const rootCat = cleanCatPath.split("/")[0] || "Other";
+    const flatCat = cleanCatPath.replace(/\//g, sep === "underscore" ? "_" : sep === "hyphen" ? "-" : " ");
     const safeTitle = formatTitleToken(title, sep);
     const cleanExt = ext.startsWith(".") ? ext : `.${ext || "pdf"}`;
 
-    let folder = String(settings.tree_template || "{year}/{category}")
-      .replaceAll("{year}", year)
-      .replaceAll("{category}", formattedCatPath)
+    const applyTokens = (tpl, catVal) =>
+      String(tpl || "")
+        .replaceAll("{year}", year)
+        .replaceAll("{month_name}", monthName)
+        .replaceAll("{month}", month)
+        .replaceAll("{day}", day)
+        .replaceAll("{quarter}", quarter)
+        .replaceAll("{date}", cleanDate)
+        .replaceAll("{root_category}", rootCat)
+        .replaceAll("{category}", catVal)
+        .replaceAll("{title}", safeTitle);
+
+    const rawTree = settings.tree_template !== undefined && settings.tree_template !== null
+      ? String(settings.tree_template)
+      : "{category}/{year}";
+    const folder = applyTokens(rawTree, cleanCatPath)
       .replace(/\/+/g, "/")
       .replace(/^\/|\/$/g, "");
 
-    let stem = String(settings.filename_mask || "{date} - {title}")
-      .replaceAll("{date}", cleanDate)
-      .replaceAll("{year}", year)
-      .replaceAll("{category}", flatCat)
-      .replaceAll("{title}", safeTitle)
-      .trim();
+    const stem = applyTokens(settings.filename_mask || "{date} {title}", flatCat).trim();
 
     return `${folder ? `${folder}/` : ""}${stem}${cleanExt}`;
   }
@@ -1120,6 +1151,10 @@
     if (path === "/api/watcher/toggle" && method === "POST") {
       db.settings.watcher_enabled = !db.settings.watcher_enabled;
       return jsonResponse(buildWatcherSnapshot());
+    }
+
+    if (path === "/api/watcher/stop" && method === "POST") {
+      return jsonResponse({ stopped: true, watcher: buildWatcherSnapshot() });
     }
 
   const DEMO_SIMULATED_SCANS = [
@@ -1928,6 +1963,35 @@
         item,
         pending_count: db.reviewItems.length,
         needs_check_count: getNeedsCheckDocs().length,
+      });
+    }
+
+    const reclassifyReviewMatch = /^\/api\/review\/(\d+)\/reclassify$/.exec(path);
+    if (reclassifyReviewMatch && method === "POST") {
+      const itemId = Number(reclassifyReviewMatch[1]);
+      const item = db.reviewItems.find((i) => i.id === itemId);
+      if (!item) return jsonResponse({ detail: "Review item not found" }, 404);
+      item.confidence = Math.min(0.96, Number(item.confidence || 0.45) + 0.25);
+      item.reason = "Re-evaluated with AI in demo mode.";
+      return jsonResponse({
+        status: "queued",
+        review_item_id: itemId,
+        queued_count: 1,
+        job: { job_type: "review_reclassify", review_item_id: itemId, status: "queued" },
+      });
+    }
+
+    const deleteReviewMatch = /^\/api\/review\/(\d+)$/.exec(path);
+    if (deleteReviewMatch && method === "DELETE") {
+      const itemId = Number(deleteReviewMatch[1]);
+      const idx = db.reviewItems.findIndex((i) => i.id === itemId);
+      if (idx === -1) return jsonResponse({ detail: "Review item not found" }, 404);
+      const item = db.reviewItems.splice(idx, 1)[0];
+      return jsonResponse({
+        deleted_id: itemId,
+        trashed_path: `~/.Trash/${item.original_filename}`,
+        file_removed: true,
+        pending_count: db.reviewItems.length,
       });
     }
 

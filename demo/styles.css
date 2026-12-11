@@ -1,18 +1,20 @@
 /* Document Vault stylesheet manifest (ordered cascade, zero bundler) */
 
-@import url("./css/tokens_base.css?v=20261209b");
-@import url("./css/topbar_tabs.css?v=20261209b");
-@import url("./css/viewer_cards.css?v=20261209b");
-@import url("./css/queue_filters.css?v=20261209b");
-@import url("./css/vault_grid.css?v=20261209b");
-@import url("./css/review_activity.css?v=20261209b");
-@import url("./css/action_stepper.css?v=20261209b");
-@import url("./css/settings.css?v=20261209b");
-@import url("./css/modals_notifications.css?v=20261209b");
-@import url("./css/dialogs_motion.css?v=20261209b");
-@import url("./css/onboarding.css?v=20261209b");
-@import url("./css/vlm_quickstart.css?v=20261209b");
-@import url("./css/licensing.css?v=20261209b");
-@import url("./css/category_tree.css?v=20261209b");
-@import url("./css/taxonomy_rules.css?v=20261209b");
-@import url("./css/introspection.css?v=20261209b");
+@import url("./css/tokens_base.css?v=20261211a");
+@import url("./css/topbar_tabs.css?v=20261211a");
+@import url("./css/viewer_cards.css?v=20261211a");
+@import url("./css/queue_filters.css?v=20261211a");
+@import url("./css/vault_grid.css?v=20261211a");
+@import url("./css/vault_tag_tree.css?v=20261211a");
+@import url("./css/review_activity.css?v=20261211a");
+@import url("./css/action_stepper.css?v=20261211a");
+@import url("./css/settings.css?v=20261211a");
+@import url("./css/settings_vlm.css?v=20261211a");
+@import url("./css/modals_notifications.css?v=20261211a");
+@import url("./css/dialogs_motion.css?v=20261211a");
+@import url("./css/onboarding.css?v=20261211a");
+@import url("./css/vlm_quickstart.css?v=20261211a");
+@import url("./css/licensing.css?v=20261211a");
+@import url("./css/category_tree.css?v=20261211a");
+@import url("./css/taxonomy_rules.css?v=20261211a");
+@import url("./css/introspection.css?v=20261211a");

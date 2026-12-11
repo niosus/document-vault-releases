@@ -275,3 +275,200 @@
   background: var(--surface-alt);
   color: var(--text);
 }
+
+/* ── Document Ribbon & Smooth Background Reclassify Animations ──────────── */
+.stepper-ribbon-shell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  min-height: 54px;
+}
+
+.stepper-ribbon-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  padding: 2px;
+}
+
+.stepper-ribbon-tile {
+  appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 152px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease,
+    max-width 0.18s cubic-bezier(0.4, 0, 1, 1),
+    padding 0.18s cubic-bezier(0.4, 0, 1, 1),
+    border-color 0.14s ease,
+    box-shadow 0.14s ease,
+    background 0.14s ease;
+}
+
+.stepper-ribbon-tile:hover {
+  border-color: var(--primary-focus);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+.stepper-ribbon-tile.is-active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-focus);
+}
+
+.stepper-ribbon-tile.is-leaving {
+  opacity: 0;
+  transform: scale(0.84) translateY(-6px);
+  max-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-color: transparent;
+  pointer-events: none;
+}
+
+.stepper-ribbon-tile.is-reappearing {
+  animation: ribbonTileReappear 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ribbonTileReappear {
+  from {
+    opacity: 0;
+    transform: scale(0.84) translateY(-6px);
+    box-shadow: 0 0 0 4px var(--primary-outline);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    box-shadow: none;
+  }
+}
+
+.stepper-ribbon-thumb {
+  width: 26px;
+  height: 34px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.stepper-ribbon-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stepper-ribbon-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepper-ribbon-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.stepper-ribbon-dot.is-review { background: var(--warn, #d97706); }
+.stepper-ribbon-dot.is-verify { background: var(--primary); opacity: 0.72; }
+.stepper-ribbon-dot.is-updated {
+  background: var(--success, #16a34a);
+  box-shadow: 0 0 0 3px var(--success-bg);
+}
+
+.stepper-reclass-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-soft-border);
+  color: var(--primary-soft-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: ribbonTileReappear 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stepper-reclass-spinner {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  animation: stepperSpin 0.75s linear infinite;
+}
+
+@keyframes stepperSpin {
+  to { transform: rotate(360deg); }
+}
+
+.stepper-stage-body {
+  transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.stepper-stage-body.is-reclassifying-out {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.985);
+}
+
+.stepper-stage-body.is-entering {
+  animation: stepperCardEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stepperCardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepper-ribbon-tile,
+  .stepper-ribbon-tile.is-reappearing,
+  .stepper-reclass-chip,
+  .stepper-reclass-spinner,
+  .stepper-stage-body,
+  .stepper-stage-body.is-entering {
+    transition: none !important;
+    animation: none !important;
+  }
+}

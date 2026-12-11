@@ -2,6 +2,7 @@
 
 import { $ } from "./state.js";
 import { openAiReasoningModal } from "./classification_trace.js";
+import { openDocModal } from "./doc_modal.js";
 import { closeAnimatedModal, setModalCompact, showAnimatedModal } from "./modals.js";
 import { animatePageRotation, buildRotateButtonsHtml, rotateVaultDocumentPage } from "./page_rotation.js";
 import { getStoredInvertDocsDark, setInvertDocsDark } from "./theme.js";
@@ -51,6 +52,7 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
          </div>
          <div class="preview-toolbar-group preview-rotate-group">
            <button id="preview-trace-btn" type="button" class="btn btn-secondary btn-xs">AI Reasoning</button>
+           <button id="preview-edit-doc-btn" type="button" class="btn btn-secondary btn-xs">Edit / Move</button>
            <span id="preview-rotate-status" class="preview-rotate-status muted">Rotate page</span>
            ${buildRotateButtonsHtml({ compact: false })}
          </div>
@@ -60,11 +62,22 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
   const backBtnHtml = typeof options?.onBack === "function"
     ? `<button id="preview-back-btn" type="button" class="btn btn-secondary btn-sm">← Back</button>`
     : "";
+  const showPathBar = Boolean(docId || (filename && String(filename).includes("/")));
+  const initialRelPath = cachedDoc?.vault_rel_path || filename || "";
+  const initialAbsPath = cachedDoc?.vault_abs_path || initialRelPath;
+  const pathBarHtml = showPathBar
+    ? `<button id="preview-doc-path-bar" type="button" class="preview-doc-path-bar" title="${esc(initialAbsPath)}">
+         <span class="preview-doc-path-label">Stored at:</span>
+         <code id="preview-doc-path-code">${esc(initialRelPath)}</code>
+         <span class="preview-doc-copy-hint">Copy</span>
+       </button>`
+    : "";
 
   modalBody.innerHTML = `
     <div id="full-preview-root" class="full-preview-root" style="display:flex; flex-direction:column; gap:12px;">
       ${toolbarHtml}
       <div id="viewer-frame-wrap" class="viewer-frame-wrap"></div>
+      ${pathBarHtml}
       <div class="preview-modal-footer">
         <label class="switch-label preview-invert-toggle" title="Invert white document colors while in dark mode">
           <input type="checkbox" class="preview-invert-cb" ${getStoredInvertDocsDark() ? "checked" : ""} />
@@ -131,22 +144,6 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
     const prevBtn = modalBody.querySelector("#preview-prev-page");
     const nextBtn = modalBody.querySelector("#preview-next-page");
     const pageInput = modalBody.querySelector("#preview-page-input");
-    const traceBtn = modalBody.querySelector("#preview-trace-btn");
-    if (traceBtn) {
-      traceBtn.addEventListener("click", () => {
-        openAiReasoningModal({
-          docId,
-          doc: cachedDoc,
-          title: title || filename,
-          onJumpToPage: (pNum) => goToPage(pNum),
-          onOpenSettings: () => {
-            disconnectScrollResources();
-            closeAnimatedModal(modal);
-            document.querySelector('.tab[data-tab="settings"]')?.click();
-          },
-        });
-      });
-    }
     const totalEl = modalBody.querySelector("#preview-page-total");
     if (pageInput) {
       pageInput.max = String(pageCount);
@@ -316,11 +313,39 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
     }
   }
 
+  const pathBar = modalBody.querySelector("#preview-doc-path-bar");
+  const pathCodeEl = modalBody.querySelector("#preview-doc-path-code");
+  if (pathBar) {
+    pathBar.addEventListener("click", async () => {
+      const textToCopy = cachedDoc?.vault_abs_path || cachedDoc?.vault_rel_path || filename || "";
+      if (!textToCopy) return;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(textToCopy);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = textToCopy;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        toast("Copied file path");
+      } catch {
+        toast("Could not copy path", true);
+      }
+    });
+  }
+
   if (docId) {
     const prevBtn = modalBody.querySelector("#preview-prev-page");
     const nextBtn = modalBody.querySelector("#preview-next-page");
     const pageInput = modalBody.querySelector("#preview-page-input");
     const traceBtn = modalBody.querySelector("#preview-trace-btn");
+    const editBtn = modalBody.querySelector("#preview-edit-doc-btn");
     if (traceBtn) {
       traceBtn.addEventListener("click", () => {
         openAiReasoningModal({
@@ -335,6 +360,39 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
           },
         });
       });
+    }
+    if (editBtn) {
+      editBtn.addEventListener("click", async () => {
+        disconnectScrollResources();
+        let resolvedDoc = cachedDoc;
+        if (!resolvedDoc) {
+          editBtn.disabled = true;
+          try {
+            resolvedDoc = await api(`/api/documents/${docId}`);
+            cachedDoc = resolvedDoc;
+          } catch (err) {
+            toast(err.message || "Could not load document", true);
+            if (rootEl && rootEl.isConnected) editBtn.disabled = false;
+            return;
+          }
+        }
+        if (!rootEl || !rootEl.isConnected) return;
+        openDocModal(resolvedDoc);
+      });
+    }
+    if (!cachedDoc?.vault_abs_path) {
+      api(`/api/documents/${docId}`)
+        .then((fullDoc) => {
+          if (!rootEl || !rootEl.isConnected) return;
+          cachedDoc = fullDoc;
+          if (pathCodeEl && fullDoc.vault_rel_path) {
+            pathCodeEl.textContent = fullDoc.vault_rel_path;
+          }
+          if (pathBar) {
+            pathBar.title = fullDoc.vault_abs_path || fullDoc.vault_rel_path || filename || "";
+          }
+        })
+        .catch(() => {});
     }
     if (prevBtn) prevBtn.addEventListener("click", () => goToPage(currentPage - 1));
     if (nextBtn) nextBtn.addEventListener("click", () => goToPage(currentPage + 1));

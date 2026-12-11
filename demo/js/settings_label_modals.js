@@ -81,7 +81,7 @@ export async function deleteCategoryPath(cat, { onAfterDelete } = {}) {
   const hasRules = (state.settings.filing_rules || []).some(
     (r) => String(r.target_label || "").toLowerCase() === catLower || String(r.target_label || "").toLowerCase().startsWith(catPrefix)
   );
-  const executeDelete = async (relocateFiles = false) => {
+  const executeDelete = async (relocateFiles = true) => {
     const res = await api("/api/labels/delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -115,16 +115,12 @@ export async function deleteCategoryPath(cat, { onAfterDelete } = {}) {
     confirmLabel: `Remove ${kindLabel}`,
     bodyHtml: `
       <p class="muted" style="margin:0;">
-        Are you sure you want to remove <strong>${esc(formatLabelDisplay(cat))}</strong>?${cascadeNote}
+        Are you sure you want to remove <strong>${esc(formatLabelDisplay(cat))}</strong>? Any filed documents under this label will be automatically moved into <strong>Other</strong>.${cascadeNote}
       </p>
-      <label class="checkbox-field" style="font-size:12.5px;">
-        <input id="del-label-relocate-cb" type="checkbox" />
-        <span>Also move filed documents from this label into <strong>Other</strong></span>
-      </label>
     `,
     onConfirm: async () => {
       try {
-        await executeDelete(Boolean($("#del-label-relocate-cb")?.checked));
+        await executeDelete(true);
         return true;
       } catch (err) {
         toast(err.message, true);

@@ -21,6 +21,9 @@ import {
 } from "./vault_tags.js";
 import { openFullFilePreview } from "./viewer.js";
 
+let vaultLoadingTimer = null;
+let prevRenderedCategory = "";
+
 function updateVaultPaginationUI() {
   const floatEl = $("#vault-grid-float");
   const statusEl = $("#vault-results-status");
@@ -133,12 +136,18 @@ export async function loadVaultDocuments(opts = {}) {
     if (state.vaultAbortController) {
       state.vaultAbortController.abort();
     }
+    clearTimeout(vaultLoadingTimer);
+    vaultLoadingTimer = null;
     controller = new AbortController();
     state.vaultAbortController = controller;
     seq = ++state.vaultRequestSeq;
     state.vaultLoading = true;
     if (stage && reason !== "sync") {
-      stage.classList.add("is-loading");
+      vaultLoadingTimer = setTimeout(() => {
+        if (state.vaultLoading && seq === state.vaultRequestSeq) {
+          stage.classList.add("is-loading");
+        }
+      }, 180);
     }
   }
 
@@ -202,10 +211,13 @@ export async function loadVaultDocuments(opts = {}) {
     );
     state.lastSelectedDocIdx = null;
 
+    const forceFadeExit = Boolean(animateMode === "filter" && prevRenderedCategory && !cat);
+    prevRenderedCategory = cat;
+
     populateVaultFacets(facets, cat, year);
     updateSuggestedFilterChip();
     renderVaultTagBar(facets, cat, animateMode === "open");
-    renderVaultGrid(state.vaultDocs, { animateMode });
+    renderVaultGrid(state.vaultDocs, { animateMode, forceFadeExit });
     updateVaultPaginationUI();
     updateBatchActionBar();
     loadLabelSuggestions();
@@ -257,6 +269,8 @@ export async function loadVaultDocuments(opts = {}) {
       state.vaultLoadingMore = false;
       updateVaultPaginationUI();
     } else if (seq === state.vaultRequestSeq) {
+      clearTimeout(vaultLoadingTimer);
+      vaultLoadingTimer = null;
       state.vaultLoading = false;
       if (stage) stage.classList.remove("is-loading");
     }
@@ -438,7 +452,7 @@ export function initVaultListeners() {
       return;
     }
     if (e.target.closest(".btn-preview-doc")) {
-      openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, { docId: doc.id });
+      openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, { docId: doc.id, doc });
       return;
     }
     if (e.target.closest("button, a, input, label, select, textarea")) {
@@ -448,7 +462,7 @@ export function initVaultListeners() {
       const sel = window.getSelection();
       if (sel && String(sel).trim()) return;
     }
-    openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, { docId: doc.id });
+    openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, { docId: doc.id, doc });
   });
 
   initVaultVirtualScroll();

@@ -22,9 +22,8 @@ import {
   syncLearnRulePromptPreview,
   toast,
 } from "./utils.js";
-import { clearDocSelection, loadVaultDocuments } from "./vault_grid.js";
+import { clearDocSelection } from "./vault_grid.js";
 import { ensureFastQueuePoll, refreshHealth } from "./vlm.js";
-import { renderWatcherTopbar } from "./watcher.js";
 
 export function openBatchReclassifyModal(selectedDocs, options = {}) {
   if (!selectedDocs.length) return;
@@ -32,7 +31,7 @@ export function openBatchReclassifyModal(selectedDocs, options = {}) {
     toast("Select a Vision Model in Settings first.", true);
     return;
   }
-  const { onBack = null, clearSelection = true } = options || {};
+  const { onBack = null, clearSelection = true, onSubmit = null, isReviewItem = false } = options || {};
   const hasBack = typeof onBack === "function";
   const modal = $("#doc-modal");
   setModalCompact(true);
@@ -51,7 +50,7 @@ export function openBatchReclassifyModal(selectedDocs, options = {}) {
           <span class="reclass-model-dot" aria-hidden="true"></span>
           <span>Model: ${esc(state.settings.vlm_model)}</span>
         </span>
-        <span class="tag tag-info">${selectedDocs.length} selected</span>
+        <span class="tag tag-info">Full metadata · ${selectedDocs.length} selected</span>
       </div>
 
       <div class="reclass-section">
@@ -64,49 +63,29 @@ export function openBatchReclassifyModal(selectedDocs, options = {}) {
         </div>
       </div>
 
-      <div class="reclass-section">
-        <div class="reclass-section-label">
-          <span>What should be updated?</span>
-        </div>
-        <div class="reclass-mode-grid">
-          <label class="reclass-mode-card">
-            <input type="radio" name="batch-reclass-mode" value="category_only" checked />
-            <div class="reclass-mode-top">
-              <span class="reclass-mode-title">Category Tag Only</span>
-              <span class="reclass-mode-check" aria-hidden="true">✓</span>
-            </div>
-            <div class="reclass-mode-desc">Keep existing dates &amp; titles; only update tags and relocate files.</div>
-          </label>
-          <label class="reclass-mode-card">
-            <input type="radio" name="batch-reclass-mode" value="full" />
-            <div class="reclass-mode-top">
-              <span class="reclass-mode-title">Full Metadata</span>
-              <span class="reclass-mode-check" aria-hidden="true">✓</span>
-            </div>
-            <div class="reclass-mode-desc">Re-extract tag, date &amp; title (keeps existing values if blank).</div>
-          </label>
-        </div>
-      </div>
+      ${
+        isReviewItem
+          ? ""
+          : `<div class="reclass-section">
+               <div class="reclass-section-label">
+                 <span>Confidence Rule</span>
+               </div>
+               <div class="reclass-toggle-list">
+                 <label class="reclass-toggle-row">
+                   <div>
+                     <div class="reclass-toggle-title">Require confidence ≥ ${thresholdPct}%</div>
+                     <div class="reclass-toggle-sub">Skip low-confidence results so existing tags aren't overwritten</div>
+                   </div>
+                   <span class="switch-label">
+                     <input id="batch-reclass-threshold" type="checkbox" checked />
+                     <span class="switch-track"></span>
+                   </span>
+                 </label>
+               </div>
+             </div>`
+      }
 
-      <div class="reclass-section">
-        <div class="reclass-section-label">
-          <span>Options</span>
-        </div>
-        <div class="reclass-toggle-list">
-          <label class="reclass-toggle-row">
-            <div>
-              <div class="reclass-toggle-title">Require confidence ≥ ${thresholdPct}%</div>
-              <div class="reclass-toggle-sub">Skip low-confidence results so existing tags aren't overwritten</div>
-            </div>
-            <span class="switch-label">
-              <input id="batch-reclass-threshold" type="checkbox" checked />
-              <span class="switch-track"></span>
-            </span>
-          </label>
-        </div>
-      </div>
-
-      <details class="reclass-tuning-details">
+      <details class="reclass-tuning-details" open>
         <summary>Per-run AI overrides (optional)</summary>
         <div class="reclass-tuning-grid">
           <label class="field" style="margin:0;">
@@ -157,14 +136,13 @@ export function openBatchReclassifyModal(selectedDocs, options = {}) {
     const btn = $("#batch-reclass-submit");
     btn.disabled = true;
     btn.textContent = "Queuing…";
-    const mode = document.querySelector('input[name="batch-reclass-mode"]:checked')?.value || "category_only";
     const thinkingVal = ($("#batch-reclass-thinking")?.value || "").trim();
     const detailVal = ($("#batch-reclass-vision-detail")?.value || "").trim();
     const maxPagesRaw = ($("#batch-reclass-max-pages")?.value || "").trim();
     const payload = {
       doc_ids: selectedDocs.map((d) => Number(d.id)),
-      category_only: mode === "category_only",
-      respect_threshold: Boolean($("#batch-reclass-threshold").checked),
+      category_only: false,
+      respect_threshold: isReviewItem ? false : Boolean($("#batch-reclass-threshold")?.checked),
     };
     if (thinkingVal) payload.thinking_mode = thinkingVal;
     if (detailVal) payload.vision_detail = detailVal;
@@ -172,19 +150,20 @@ export function openBatchReclassifyModal(selectedDocs, options = {}) {
       payload.max_progressive_pages = Math.max(1, Math.min(12, Number(maxPagesRaw)));
     }
     try {
+      if (typeof onSubmit === "function") {
+        await onSubmit(payload);
+        return;
+      }
       const res = await api("/api/documents/batch/reclassify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      if (clearSelection) clearDocSelection();
+      toast(`Queued ${res.queued_count ?? selectedDocs.length} document(s) for AI reclassification`);
       closeAnimatedModal(modal);
-      if (clearSelection) {
-        clearDocSelection();
-      }
-      state.queueExpanded = true;
-      renderWatcherTopbar(res.watcher);
       ensureFastQueuePoll();
-      toast(`Queued ${res.queued_count} document${res.queued_count === 1 ? "" : "s"} for AI reclassification`);
+      refreshHealth();
     } catch (err) {
       if (isLicenseRequiredError(err)) {
         closeAnimatedModal(modal);

@@ -1,0 +1,268 @@
+/* Recursive cascading vault label hover tree popovers and subtag bar reveal transitions. */
+
+.vault-tag-pill .vtp-chevron.vtp-split-chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px 0 8px;
+  border-right: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: inherit;
+  opacity: 0.92;
+  flex-shrink: 0;
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+
+.vault-subtag-pill .vtp-chevron.vtp-split-chev {
+  padding: 0 5px 0 7px;
+}
+
+.vault-tag-pill .vtp-chevron-svg {
+  display: block;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vault-tag-pill.has-children:hover .vtp-chevron.vtp-split-chev {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.vault-tag-pill.has-children:hover .vtp-chevron-svg {
+  transform: translateY(1px);
+}
+
+.vault-tag-pill.has-children.is-submenu-open .vtp-chevron.vtp-split-chev {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 19%, transparent);
+}
+
+.vault-tag-pill.has-children.is-submenu-open .vtp-chevron-svg {
+  transform: rotate(180deg);
+}
+
+.vault-tag-pill.active.has-children .vtp-chevron.vtp-split-chev {
+  border-right-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.vault-subtag-collapse {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  margin-top: 0;
+  opacity: 0;
+  transform: translate3d(0, -6px, 0);
+  pointer-events: none;
+  transition:
+    height 0.26s cubic-bezier(0.4, 0, 0.2, 1),
+    margin-top 0.26s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: height, opacity, transform;
+}
+
+.vault-subtag-collapse.is-open {
+  height: auto;
+  overflow: visible;
+  margin-top: 8px;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+
+.vault-subtag-collapse-inner {
+  min-height: 0;
+}
+
+.vault-subtag-bar {
+  padding-top: 8px;
+  padding-bottom: 1px;
+}
+
+.vault-subtag-bar.is-updating .vault-subtag-pill,
+.vault-subtag-bar.is-updating .vault-subtag-sep {
+  animation: subtagItemFade 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes subtagItemFade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -3px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.vault-subtag-sep {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  opacity: 0.65;
+  padding: 0 2px;
+  user-select: none;
+}
+
+.vault-subtag-pill.is-ancestor:not(.active) {
+  border-color: var(--primary-soft-border);
+  box-shadow: 0 0 0 1px var(--primary-outline);
+}
+
+.vault-tree-popover {
+  position: fixed;
+  z-index: 120;
+  min-width: 196px;
+  max-width: 280px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px) saturate(1.35);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  transform: translate3d(0, -5px, 0) scale(0.975);
+  transform-origin: top left;
+  transition:
+    opacity 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
+}
+
+.vault-tree-popover[data-placement="top"] {
+  transform: translate3d(0, 5px, 0) scale(0.975);
+  transform-origin: bottom left;
+}
+
+.vault-tree-popover[data-side="right"] {
+  transform: translate3d(-6px, 0, 0) scale(0.975);
+  transform-origin: top left;
+}
+
+.vault-tree-popover[data-side="left"] {
+  transform: translate3d(6px, 0, 0) scale(0.975);
+  transform-origin: top right;
+}
+
+.vault-tree-popover.is-open {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.vault-tree-popover.is-closing {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.12s cubic-bezier(0.4, 0, 1, 1),
+    transform 0.12s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.vault-tree-item {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.vault-tree-item:hover,
+.vault-tree-item:focus-visible,
+.vault-tree-item.is-submenu-open {
+  background: var(--surface-alt);
+  border-color: var(--border);
+  outline: none;
+}
+
+.vault-tree-item.is-active {
+  background: var(--primary-soft);
+  border-color: var(--primary-soft-border);
+  color: var(--primary-soft-text);
+}
+
+.vault-tree-item.is-ancestor:not(.is-active) {
+  background: var(--surface-subtle);
+  border-color: var(--border);
+}
+
+.vault-tree-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: none;
+}
+
+.vault-tree-item .vault-tree-dot[class*="tone-"] {
+  background: currentColor;
+  border-color: transparent;
+}
+
+.vault-tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vault-tree-count {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--vtp-count-bg);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.vault-tree-item.is-active .vault-tree-count {
+  background: var(--primary-outline);
+  color: var(--primary-soft-text);
+}
+
+.vault-tree-arrow {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0.8;
+  margin-left: 1px;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.vault-tree-item.has-children:hover .vault-tree-arrow,
+.vault-tree-item.is-submenu-open .vault-tree-arrow {
+  opacity: 1;
+  transform: translateX(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-tag-pill .vtp-chevron,
+  .vault-subtag-collapse,
+  .vault-subtag-bar,
+  .vault-tree-popover,
+  .vault-tree-item,
+  .vault-tree-arrow {
+    transition: none !important;
+    animation: none !important;
+  }
+}

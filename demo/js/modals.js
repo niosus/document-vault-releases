@@ -59,6 +59,7 @@ export function closeAnimatedModal(modal) {
   if (prefersReducedMotion()) {
     modal.classList.remove("modal-closing");
     modal.classList.add("hidden");
+    modal.querySelector(".modal-card")?.classList.remove("modal-card-stepper");
     syncModalScrollLock();
     return;
   }
@@ -66,6 +67,7 @@ export function closeAnimatedModal(modal) {
   const timer = setTimeout(() => {
     modal.classList.remove("modal-closing");
     modal.classList.add("hidden");
+    modal.querySelector(".modal-card")?.classList.remove("modal-card-stepper");
     modalCloseTimers.delete(modal);
     syncModalScrollLock();
   }, 255);
@@ -74,19 +76,34 @@ export function closeAnimatedModal(modal) {
 
 export function setModalCompact(compact) {
   const card = $("#doc-modal .modal-card");
-  if (card) card.classList.toggle("modal-card-compact", Boolean(compact));
+  if (card) {
+    card.classList.remove("modal-card-stepper");
+    card.classList.toggle("modal-card-compact", Boolean(compact));
+  }
+}
+
+export function setModalStepper(isStepper) {
+  const card = $("#doc-modal .modal-card");
+  if (!card) return;
+  if (isStepper) card.classList.remove("modal-card-compact");
+  card.classList.toggle("modal-card-stepper", Boolean(isStepper));
 }
 
 export function renderBatchDocRows(docs) {
-  return docs.map((d) => `
+  return docs.map((d) => {
+    const title = d.title || d.suggested_title || d.original_filename || "Document";
+    const subPath = d.vault_rel_path || (d.original_filename ? `Pending Filing · ${d.original_filename}` : "Pending Filing");
+    const cat = d.category || d.suggested_category || "Other";
+    return `
     <div class="reclass-doc-row">
       <div class="reclass-doc-info">
-        <div class="reclass-doc-title">${esc(d.title)}</div>
-        <div class="reclass-doc-path">${esc(d.vault_rel_path)}</div>
+        <div class="reclass-doc-title">${esc(title)}</div>
+        <div class="reclass-doc-path">${esc(subPath)}</div>
       </div>
-      <span class="tag ${getCategoryTone(d.category)}">${esc(d.category)}</span>
+      <span class="tag ${getCategoryTone(cat)}">${esc(cat)}</span>
     </div>
-  `).join("");
+  `;
+  }).join("");
 }
 
 export function bindModalDismiss(modal, onClose) {

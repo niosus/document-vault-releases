@@ -53,6 +53,44 @@
   width: min(590px, 94vw);
 }
 
+.modal-card.modal-card-stepper {
+  width: min(940px, 94vw);
+  height: auto;
+  max-height: calc(100vh - 48px);
+  align-self: start;
+  margin-top: max(24px, 6vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-card.modal-card-stepper .modal-header {
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.modal-card.modal-card-stepper #modal-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modal-card.modal-card-stepper #modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+@media (max-width: 780px) {
+  .modal-card.modal-card-stepper {
+    margin-top: 12px;
+    max-height: calc(100vh - 24px);
+  }
+}
+
 .modal-header {
   display: flex;
   justify-content: space-between;

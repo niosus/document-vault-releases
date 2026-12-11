@@ -4,6 +4,7 @@ import { closeAnimatedModal, setModalCompact, showAnimatedModal } from "./modals
 import { updateSetupStep3Buttons } from "./onboarding.js";
 import { renderSetupModelCards } from "./onboarding_presets.js";
 import { saveSettingsAuto } from "./settings.js";
+import { renderSettingsModelCards, syncVlmSettingsUi } from "./settings_vlm_ui.js";
 import { $, state } from "./state.js";
 import {
   api,
@@ -65,11 +66,13 @@ export function updateModelSelectButtons() {
 }
 
 export function updateRuntimeActionButtons(vlm) {
+  state.vlmRuntime = vlm || {};
   const unloadBtn = $("#unload-model-btn");
   if (unloadBtn) {
     unloadBtn.classList.toggle("hidden", !vlm?.loaded_model);
   }
   updateModelSelectButtons();
+  renderSettingsModelCards();
 }
 
 export function renderDownloadProgress(dl) {
@@ -266,6 +269,9 @@ export async function fetchVlmModels(targetSelect = $("#set-vlm-model")) {
   }
   if (sel === $("#setup-vlm-model") && typeof renderSetupModelCards === "function") {
     renderSetupModelCards();
+  }
+  if (sel === $("#set-vlm-model")) {
+    syncVlmSettingsUi();
   }
   updateRuntimeActionButtons(res.runtime || {});
   return res;

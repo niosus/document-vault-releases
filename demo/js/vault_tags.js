@@ -18,8 +18,16 @@ import {
   toast,
 } from "./utils.js";
 import { loadVaultDocuments } from "./vault_grid.js";
+import {
+  bindVaultTagHoverTree,
+  buildPillChevronHtml,
+  findLabelTreeNode,
+  renderSubtagHierarchy,
+  syncPillChevron,
+} from "./vault_tag_tree.js";
 import { openFullFilePreview } from "./viewer.js";
 
+let latestLabelTree = [];
 export function updateSuggestedFilterChip() {
   const chip = $("#vault-sug-filter-chip");
   if (!chip) return;
@@ -47,61 +55,21 @@ export function syncVaultTagBarActive(selectedCat) {
     });
   }
   if (subBar) {
+    const targetLower = targetCat.toLowerCase();
     subBar.querySelectorAll(".vault-tag-pill").forEach((btn) => {
       const val = btn.dataset.category || "";
+      const valLower = val.toLowerCase();
       const isActive = val === targetCat;
+      const isAncestor = Boolean(val.includes("/") && !isActive && targetLower.startsWith(`${valLower}/`));
       btn.classList.toggle("active", isActive);
+      btn.classList.toggle("is-ancestor", isAncestor);
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
     });
   }
 }
 
 function renderVaultSubtagBar(facets, selectedCat) {
-  const subBar = $("#vault-subtag-bar");
-  if (!subBar) return;
-  const target = String(selectedCat || "");
-  if (!target) {
-    subBar.classList.add("hidden");
-    subBar.innerHTML = "";
-    return;
-  }
-  const parts = target.split("/").filter(Boolean);
-  const rootName = parts[0];
-  const tree = Array.isArray(facets?.label_tree) ? facets.label_tree : [];
-  const rootNode = tree.find((n) => String(n.path).toLowerCase() === rootName.toLowerCase());
-  const subNodes = [];
-  const collectChildren = (node) => {
-    if (!node || !Array.isArray(node.children)) return;
-    node.children.forEach((child) => {
-      subNodes.push(child);
-      collectChildren(child);
-    });
-  };
-  collectChildren(rootNode);
-
-  if (!subNodes.length) {
-    subBar.classList.add("hidden");
-    subBar.innerHTML = "";
-    return;
-  }
-
-  subBar.classList.remove("hidden");
-  subBar.innerHTML = `<span class="vault-subtag-label">${esc(rootName)}:</span>`;
-  const makeSubPill = (label, path, count) => {
-    const btn = document.createElement("button");
-    const isActive = path.toLowerCase() === target.toLowerCase();
-    btn.type = "button";
-    btn.dataset.category = path;
-    btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-    btn.className = `vault-tag-pill vault-subtag-pill ${getCategoryTone(path)} ${isActive ? "active" : ""}`.trim();
-    btn.innerHTML = `<span class="vtp-label">${esc(label)}</span><span class="vtp-count">${count}</span>`;
-    return btn;
-  };
-  subBar.appendChild(makeSubPill(`All ${rootName}`, rootNode.path, rootNode.count ?? 0));
-  subNodes.forEach((node) => {
-    const relSub = String(node.path).slice(rootNode.path.length + 1).replaceAll("/", " / ");
-    subBar.appendChild(makeSubPill(relSub || node.name, node.path, node.count ?? 0));
-  });
+  renderSubtagHierarchy($("#vault-subtag-bar"), facets, selectedCat);
 }
 
 export function renderVaultTagBar(facets, selectedCat, animateOpen = false) {
@@ -111,8 +79,9 @@ export function renderVaultTagBar(facets, selectedCat, animateOpen = false) {
   const counts = facets.category_counts || {};
   const totalCount = facets.total_count ?? Object.values(counts).reduce((a, b) => a + b, 0);
   const rawCategories = facets.categories || [];
-  const rootCategories = Array.isArray(facets.label_tree) && facets.label_tree.length
-    ? facets.label_tree.map((n) => n.path)
+  latestLabelTree = Array.isArray(facets.label_tree) ? facets.label_tree : [];
+  const rootCategories = latestLabelTree.length
+    ? latestLabelTree.map((n) => n.path)
     : rawCategories.filter((c) => !String(c).includes("/"));
   const desiredValues = ["", ...rootCategories];
   const targetRoot = selectedCat ? String(selectedCat).split("/")[0] : "";
@@ -128,33 +97,42 @@ export function renderVaultTagBar(facets, selectedCat, animateOpen = false) {
       const isActive = catVal === selectedCat || (catVal !== "" && catVal === targetRoot);
       btn.classList.toggle("active", isActive);
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      const node = catVal ? findLabelTreeNode(latestLabelTree, catVal) : null;
+      syncPillChevron(btn, Boolean(node && Array.isArray(node.children) && node.children.length > 0));
       const countEl = btn.querySelector(".vtp-count");
       if (countEl && countEl.textContent !== String(count)) {
         countEl.textContent = String(count);
       }
     });
   } else {
+    const subBarEl = $("#vault-subtag-bar");
     const canAnimateResize = Boolean(
-      nav && existingButtons.length > 0 && !animateOpen && !prefersReducedMotion()
+      nav && existingButtons.length > 0 && !animateOpen && !prefersReducedMotion() &&
+      (!subBarEl || subBarEl.classList.contains("hidden")) && !selectedCat
     );
     const oldHeight = canAnimateResize ? nav.getBoundingClientRect().height : 0;
 
     bar.innerHTML = "";
-    const makePill = (label, catValue, count, toneCls = "") => {
+    const makePill = (label, catValue, count, toneCls = "", hasChildren = false) => {
       const btn = document.createElement("button");
       const isActive = catValue === selectedCat || (catValue !== "" && catValue === targetRoot);
       btn.type = "button";
       btn.dataset.category = catValue;
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-      btn.className = `vault-tag-pill ${toneCls} ${isActive ? "active" : ""}`.trim();
-      btn.innerHTML = `<span class="vtp-label">${esc(label)}</span><span class="vtp-count">${count}</span>`;
+      btn.className = `vault-tag-pill ${toneCls} ${hasChildren ? "has-children" : ""} ${isActive ? "active" : ""}`.trim();
+      btn.innerHTML =
+        (hasChildren ? buildPillChevronHtml() : "") +
+        `<span class="vtp-label">${esc(label)}</span>` +
+        `<span class="vtp-count">${count}</span>`;
       return btn;
     };
 
     const frag = document.createDocumentFragment();
     frag.appendChild(makePill("All", "", totalCount));
     rootCategories.forEach((c) => {
-      frag.appendChild(makePill(c, c, counts[c] ?? 0, getCategoryTone(c)));
+      const node = findLabelTreeNode(latestLabelTree, c);
+      const hasChildren = Boolean(node && Array.isArray(node.children) && node.children.length > 0);
+      frag.appendChild(makePill(c, c, counts[c] ?? 0, getCategoryTone(c), hasChildren));
     });
     bar.appendChild(frag);
 
@@ -179,6 +157,18 @@ export function renderVaultTagBar(facets, selectedCat, animateOpen = false) {
   }
 
   renderVaultSubtagBar(facets, selectedCat);
+  bindVaultTagHoverTree({
+    tagBar: bar,
+    subBar: $("#vault-subtag-bar"),
+    getTree: () => latestLabelTree,
+    getSelectedCategory: () => state.vaultCategory || "",
+    onSelectCategory: (catPath, prev) => {
+      syncVaultTagBarActive(catPath);
+      if (prev !== catPath) {
+        loadVaultDocuments({ reason: "filter" });
+      }
+    },
+  });
 
   if (animateOpen && nav && !prefersReducedMotion()) {
     nav.classList.remove("vault-nav-enter");
@@ -447,6 +437,7 @@ export async function openBundleInspectorModal(suggestedLabel, draftState = null
           const snapshot = captureDraftState();
           openFullFilePreview(`/api/documents/${docObj.id}/file`, docObj.title, docObj.vault_rel_path, {
             docId: docObj.id,
+            doc: docObj,
             onBack: () => openBundleInspectorModal(suggestedLabel, snapshot),
           });
         }

@@ -2,14 +2,13 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 10px 14px;
   margin-bottom: 10px;
   box-shadow: var(--shadow);
-  transition: height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vault-tag-row {
@@ -26,18 +25,6 @@
   gap: 6px;
   padding-top: 8px;
   border-top: 1px dashed var(--border);
-  animation: subtagReveal 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes subtagReveal {
-  from {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .vault-subtag-label {
@@ -50,6 +37,31 @@
 .vault-subtag-pill {
   padding: 3px 10px;
   font-size: 12px;
+}
+
+.vault-tag-pill.has-children {
+  padding: 0 11px 0 0;
+  gap: 0;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.vault-tag-pill.has-children .vtp-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 6px 5px 8px;
+}
+
+.vault-tag-pill.has-children .vtp-count {
+  align-self: center;
+}
+
+.vault-subtag-pill.has-children {
+  padding: 0 10px 0 0;
+}
+
+.vault-subtag-pill.has-children .vtp-label {
+  padding: 3px 5px 3px 7px;
 }
 
 .vault-tag-nav-label {
@@ -196,6 +208,7 @@
 .vault-grid-stage {
   position: relative;
   min-height: 120px;
+  transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vault-grid-stage.is-loading .vault-grid {
@@ -207,7 +220,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
+  z-index: 3;
   overflow: visible;
 }
 
@@ -234,27 +247,65 @@
 }
 
 .vault-item-enter {
+  content-visibility: visible;
   will-change: transform, opacity;
-  animation: vaultCardEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vaultCardFilterEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: var(--enter-delay, 0ms);
 }
 
+.vault-item-settle {
+  content-visibility: visible;
+  will-change: transform, opacity;
+  animation: vaultCardSettle 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--enter-delay, 0ms);
+}
+
+@keyframes vaultCardFilterEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.982);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vaultCardSettle {
+  from {
+    opacity: 0.72;
+    transform: scale(0.982) translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
 .vault-item-moving {
+  content-visibility: visible;
   will-change: transform;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .vault-item-ghost {
   position: absolute;
+  z-index: 3;
   margin: 0;
   pointer-events: none;
   will-change: opacity, transform;
-  transition: opacity 0.19s cubic-bezier(0.4, 0, 1, 1), transform 0.19s cubic-bezier(0.4, 0, 1, 1);
+  animation: vaultGhostLeave 0.22s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
-.vault-item-ghost.vault-item-ghost-leave {
-  opacity: 0;
-  transform: scale(0.93) translate3d(0, 4px, 0);
+@keyframes vaultGhostLeave {
+  from {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.965) translate3d(0, 6px, 0);
+  }
 }
 
 .vault-empty-enter {

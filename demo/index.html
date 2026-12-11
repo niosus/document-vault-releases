@@ -37,7 +37,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=20261209b" />
+  <link rel="stylesheet" href="./styles.css?v=20261211a" />
   <link rel="stylesheet" href="./demo.css" />
 </head>
 <body>
@@ -52,7 +52,7 @@
             <h1>Document Vault</h1>
             <span id="app-version-badge" class="app-version-badge" title="Application version"></span>
           </div>
-          <span class="subtitle">Local MLX Vision organizer · Non-destructive filing</span>
+          <span class="subtitle">Private on-device document organization</span>
         </div>
       </div>
     </div>
@@ -207,7 +207,11 @@
           <span class="vault-tag-nav-label">Labels</span>
           <div id="vault-tag-bar" class="vault-tag-bar"></div>
         </div>
-        <div id="vault-subtag-bar" class="vault-subtag-bar hidden" aria-label="Sub-label navigation"></div>
+        <div id="vault-subtag-collapse" class="vault-subtag-collapse" aria-hidden="true">
+          <div class="vault-subtag-collapse-inner">
+            <div id="vault-subtag-bar" class="vault-subtag-bar" aria-label="Sub-label navigation"></div>
+          </div>
+        </div>
       </div>
 
       <div id="vault-suggestions-strip" class="vault-suggestions-strip hidden" role="region" aria-label="Suggested new labels"></div>
@@ -385,18 +389,19 @@
             </div>
           </div>
 
-          <label class="field">
-            <span>Vision Model</span>
-            <div class="path-input-group">
-              <select id="set-vlm-model" style="flex:1;">
-                <option value="">-- Select a model --</option>
-              </select>
-              <button id="download-model-btn" class="btn btn-primary btn-sm hidden" type="button">Download</button>
-              <button id="unload-model-btn" class="btn btn-secondary btn-sm hidden" type="button" title="Free unified memory immediately (auto-unloads after 10 min idle)">Unload RAM</button>
-              <button id="delete-model-btn" class="btn btn-ghost-danger btn-sm hidden" type="button" title="Remove cached model files from disk">Delete</button>
+          <div class="vlm-section-head">
+            <span class="vlm-section-label">Vision Model</span>
+            <div id="vlm-model-actions" class="vlm-model-actions">
+              <button id="download-model-btn" class="btn btn-primary btn-xs hidden" type="button">Download</button>
+              <button id="unload-model-btn" class="btn btn-secondary btn-xs hidden" type="button" title="Free unified memory immediately (auto-unloads after 10 min idle)">Unload RAM</button>
+              <button id="delete-model-btn" class="btn btn-ghost-danger btn-xs hidden" type="button" title="Remove cached model files from disk">Delete</button>
             </div>
-            <div id="model-ram-warning" class="model-ram-warning hidden"></div>
-          </label>
+          </div>
+          <div id="settings-model-cards" class="settings-model-cards" role="radiogroup" aria-label="Vision Model"></div>
+          <select id="set-vlm-model" class="hidden" aria-label="Vision Model">
+            <option value="">-- Select a model --</option>
+          </select>
+          <div id="model-ram-warning" class="model-ram-warning hidden"></div>
 
           <div id="model-download-box" class="model-download-box hidden">
             <div class="model-download-head">
@@ -412,56 +417,89 @@
             <div id="model-download-file" class="muted" style="font-size:11px; margin-top:4px;"></div>
           </div>
 
-          <label class="field">
-            <span>Model Reasoning (Thinking)</span>
-            <select id="set-thinking-mode">
-              <option value="off">Off — Fast (Recommended)</option>
-              <option value="low">Low — Balanced</option>
-              <option value="on">On — Deep (Slower)</option>
-            </select>
-          </label>
+          <div class="vlm-section-head">
+            <span class="vlm-section-label">Speed &amp; Accuracy</span>
+            <span id="vlm-preset-custom-badge" class="tag hidden">Custom</span>
+          </div>
+          <div id="settings-vlm-presets" class="vlm-presets-grid" role="group" aria-label="Speed &amp; Accuracy presets"></div>
 
-          <label class="field">
-            <span class="slider-header">
-              <span>Auto-File Confidence Threshold</span>
-              <span id="threshold-val" class="tag tag-ok">0.75</span>
-            </span>
-            <input id="set-threshold" class="range-slider" type="range" min="0" max="1" step="0.05" />
-          </label>
+          <div class="vlm-finetune-wrap">
+            <button id="vlm-finetune-toggle" class="vlm-finetune-toggle" type="button" aria-expanded="false">
+              <span id="vlm-finetune-summary" class="vlm-finetune-summary">Thinking: Off · Detail: Auto · 6 pages · 75%</span>
+              <span id="vlm-finetune-chevron" class="vlm-finetune-chevron">Customize ▸</span>
+            </button>
+            <div id="vlm-finetune-panel" class="vlm-finetune-panel hidden">
+              <select id="set-thinking-mode" class="hidden" aria-label="Model Reasoning (Thinking)">
+                <option value="off">Off — Fast (Recommended)</option>
+                <option value="low">Low — Balanced</option>
+                <option value="on">On — Deep (Slower)</option>
+              </select>
+              <select id="set-vision-detail" class="hidden" aria-label="Vision Detail (Image Resolution)">
+                <option value="auto">Auto</option>
+                <option value="high">High</option>
+                <option value="balanced">Balanced</option>
+                <option value="fast">Fast</option>
+              </select>
+              <div class="vlm-finetune-grid">
+                <div class="field">
+                  <span>Reasoning (Thinking)</span>
+                  <div class="vlm-seg-group" data-seg-for="set-thinking-mode" role="group" aria-label="Model Reasoning">
+                    <button type="button" class="vlm-seg-btn" data-seg-value="off">Off</button>
+                    <button type="button" class="vlm-seg-btn" data-seg-value="low">Low</button>
+                    <button type="button" class="vlm-seg-btn" data-seg-value="on">Deep</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <span>Vision Detail</span>
+                  <div class="vlm-seg-group" data-seg-for="set-vision-detail" role="group" aria-label="Vision Detail">
+                    <button type="button" class="vlm-seg-btn" data-seg-value="auto">Auto</button>
+                    <button type="button" class="vlm-seg-btn" data-seg-value="fast">Fast</button>
+                    <button type="button" class="vlm-seg-btn" data-seg-value="balanced">Balanced</button>
+                    <button type="button" class="vlm-seg-btn" data-seg-value="high">High</button>
+                  </div>
+                </div>
+                <label class="field">
+                  <span class="slider-header">
+                    <span>Auto-File Confidence</span>
+                    <span id="threshold-val" class="tag tag-ok">0.75</span>
+                  </span>
+                  <input id="set-threshold" class="range-slider" type="range" min="0" max="1" step="0.05" />
+                </label>
+                <label class="field">
+                  <span class="slider-header">
+                    <span>Max Pages</span>
+                    <span id="max-pages-val" class="tag tag-subtle">6 pages</span>
+                  </span>
+                  <input id="set-max-progressive-pages" class="range-slider" type="range" min="1" max="12" step="1" />
+                </label>
+              </div>
+            </div>
+          </div>
 
-          <label class="field">
-            <span>Vision Detail (Image Resolution)</span>
-            <select id="set-vision-detail">
-              <option value="auto">Auto — 560 tokens for Gemma 4 12B, 1120 otherwise (Recommended)</option>
-              <option value="high">High — 1120 tokens (Max OCR Detail)</option>
-              <option value="balanced">Balanced — 560 tokens (Faster)</option>
-              <option value="fast">Fast — 280 tokens (Quickest)</option>
-            </select>
-          </label>
-
-          <label class="field">
-            <span class="slider-header">
-              <span>Max Progressive Pages Per Document</span>
-              <span id="max-pages-val" class="tag tag-subtle">6 pages</span>
-            </span>
-            <input id="set-max-progressive-pages" class="range-slider" type="range" min="1" max="12" step="1" />
-          </label>
-
-          <label class="field">
-            <span>New Category Suggestions</span>
-            <select id="set-category-suggestion-mode">
-              <option value="inspect">Suggest &amp; Review — Suggest new categories for manual approval (Recommended)</option>
-              <option value="off">Strict Existing Only — Never suggest new categories</option>
-            </select>
-          </label>
-
-          <label class="field">
-            <span>Extracted Title Language</span>
-            <select id="set-title-language">
-              <option value="document">Keep document's original language</option>
-              <option value="english">Translate title to English</option>
-            </select>
-          </label>
+          <select id="set-category-suggestion-mode" class="hidden" aria-label="New Category Suggestions">
+            <option value="inspect">Suggest &amp; Review</option>
+            <option value="off">Strict Existing Only</option>
+          </select>
+          <select id="set-title-language" class="hidden" aria-label="Extracted Title Language">
+            <option value="document">Keep document's original language</option>
+            <option value="english">Translate title to English</option>
+          </select>
+          <div class="vlm-behavior-grid">
+            <div class="field">
+              <span>New Labels</span>
+              <div class="vlm-seg-group" data-seg-for="set-category-suggestion-mode" role="group" aria-label="New Labels">
+                <button type="button" class="vlm-seg-btn" data-seg-value="inspect">Suggest</button>
+                <button type="button" class="vlm-seg-btn" data-seg-value="off">Strict</button>
+              </div>
+            </div>
+            <div class="field">
+              <span>Title Language</span>
+              <div class="vlm-seg-group" data-seg-for="set-title-language" role="group" aria-label="Title Language">
+                <button type="button" class="vlm-seg-btn" data-seg-value="document">Original</button>
+                <button type="button" class="vlm-seg-btn" data-seg-value="english">English</button>
+              </div>
+            </div>
+          </div>
 
           <label class="field">
             <span>Custom Filing Instructions (Optional)</span>
@@ -574,31 +612,22 @@
             <div class="mask-pool-box">
               <div class="mask-pool-head">
                 <span class="mask-pool-title">Template Blocks</span>
-                <span id="mask-pool-hint" class="muted mask-pool-hint">Drag blocks into either template below, or click to add to Folder Tree</span>
+                <span id="mask-pool-hint" class="muted mask-pool-hint">Drag blocks into your Vault Path Template below, or click to append</span>
               </div>
               <div id="mask-block-pool" class="mask-palette" aria-label="Available template blocks"></div>
             </div>
 
             <div class="field mask-builder-field">
               <div class="mask-field-header">
-                <span>Folder Tree Template <small class="muted">(click separators to change)</small></span>
-                <button id="toggle-tree-raw-btn" class="btn btn-secondary btn-xs mask-raw-toggle" type="button">Edit as text</button>
+                <span>Vault Path Template <small class="muted">(click separators to cycle / or filename spacing)</small></span>
+                <button id="toggle-path-raw-btn" class="btn btn-secondary btn-xs mask-raw-toggle" type="button">Edit as text</button>
               </div>
-              <div id="tree-mask-builder" class="mask-builder" data-mask-kind="tree">
-                <div id="tree-mask-canvas" class="mask-canvas is-active-target" tabindex="0" role="list" aria-label="Folder tree template blocks"></div>
+              <div id="path-mask-builder" class="mask-builder" data-mask-kind="path">
+                <div id="path-mask-canvas" class="mask-canvas is-active-target" tabindex="0" role="list" aria-label="Vault path template blocks"></div>
               </div>
-              <input id="set-tree-template" class="mask-raw-input hidden" type="text" aria-label="Folder Tree Template" />
-            </div>
-
-            <div class="field mask-builder-field">
-              <div class="mask-field-header">
-                <span>Filename Mask <small class="muted">(click separators to change)</small></span>
-                <button id="toggle-filename-raw-btn" class="btn btn-secondary btn-xs mask-raw-toggle" type="button">Edit as text</button>
-              </div>
-              <div id="filename-mask-builder" class="mask-builder" data-mask-kind="filename">
-                <div id="filename-mask-canvas" class="mask-canvas" tabindex="0" role="list" aria-label="Filename mask blocks"></div>
-              </div>
-              <input id="set-filename-mask" class="mask-raw-input hidden" type="text" aria-label="Filename Mask" />
+              <input id="set-path-template" class="mask-raw-input hidden" type="text" aria-label="Vault Path Template" />
+              <input id="set-tree-template" class="hidden" type="hidden" aria-hidden="true" />
+              <input id="set-filename-mask" class="hidden" type="hidden" aria-hidden="true" />
             </div>
 
             <div class="masks-meta-row">
@@ -616,7 +645,7 @@
               </label>
 
               <label class="field">
-                <span>Title Separator</span>
+                <span>Multi-Word Separator</span>
                 <select id="set-title-separator">
                   <option value="space">Spaces (Acme Utility Bill)</option>
                   <option value="underscore">Underscores (Acme_Utility_Bill)</option>
@@ -979,6 +1008,6 @@
 
   <div id="toast-container" class="toast-container"></div>
   <script src="./demo-server.js"></script>
-  <script type="module" src="./js/main.js?v=20261209b"></script>
+  <script type="module" src="./js/main.js?v=20261211a"></script>
 </body>
 </html>

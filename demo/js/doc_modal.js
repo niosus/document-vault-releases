@@ -2,6 +2,7 @@
 
 import { openBatchReclassifyModal } from "./batch_modals.js";
 import { renderClassificationTracePanel } from "./classification_trace.js";
+import { attachInlineLabelCreator } from "./label_picker.js";
 import { closeLicenseModal } from "./license.js";
 import { closeAnimatedModal, setModalCompact, showAnimatedModal } from "./modals.js";
 import { animatePageRotation, buildRotateButtonsHtml, rotateVaultDocumentPage } from "./page_rotation.js";
@@ -18,7 +19,6 @@ import {
   getPreviewPageNumber,
   renderLearnRuleBoxHtml,
   renderReliabilityTag,
-  resolveCategoryValue,
   syncCategoryRuleFields,
   toast,
 } from "./utils.js";
@@ -31,10 +31,6 @@ export function openDeleteConfirmModal(doc) {
   const modal = $("#doc-modal");
   setModalCompact(true);
   $("#modal-title").textContent = "Confirm Permanent Deletion";
-  const needsVerify = ["check_date", "low"].includes(String(doc.reliability_status || "").toLowerCase());
-  const verifyBtnHtml = needsVerify
-    ? `<button id="modal-verify-btn" type="button" class="btn btn-primary">Confirm &amp; Verify</button>`
-    : "";
 
   $("#modal-body").innerHTML = `
     <div style="display:flex; flex-direction:column; gap:14px;">
@@ -144,14 +140,14 @@ export function openDocModal(doc) {
           </label>
           <label class="field">
             <span>Label</span>
-            <select id="modal-cat">${buildCategoryOptions(doc.category, "", { includeCustom: true })}</select>
-            <input id="modal-custom-cat" class="custom-cat-inline hidden" type="text" placeholder="e.g. Personal Correspondence" />
+            <select id="modal-cat">${buildCategoryOptions(doc.category, "")}</select>
           </label>
           <label class="field">
             <span>Title</span>
             <input id="modal-title-input" type="text" value="${esc(doc.title)}" />
           </label>
         </div>
+        <div id="modal-label-picker-host" class="label-picker-host"></div>
         <label id="modal-add-cat-row" class="checkbox-field hidden" style="font-size:12px;">
           <input id="modal-add-cat-cb" type="checkbox" />
           <span id="modal-add-cat-label">Add label to saved Settings</span>
@@ -261,6 +257,7 @@ export function openDocModal(doc) {
     previewFrameEl.addEventListener("click", () =>
       openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, {
         docId: doc.id,
+        doc,
         onBack: () => openDocModal(doc),
       })
     );
@@ -317,17 +314,19 @@ export function openDocModal(doc) {
     });
   });
 
-  async function refreshModalTargetPath() {
+  let lastAutoAddKey = "";
+
+  async function refreshModalTargetPath(overrideCat = null) {
     const targetEl = $("#modal-target-path");
     if (!targetEl) return;
+    const catVal = overrideCat || labelCtrl.getEffectiveCategory() || doc.category || "Other";
     try {
-      const catVal = resolveCategoryValue($("#modal-cat"), $("#modal-custom-cat"), "Other");
       const { rel_path } = await api("/api/intake/preview-path", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           date: $("#modal-date").value,
-          category: catVal || "Other",
+          category: catVal,
           title: $("#modal-title-input").value,
           filename: doc.vault_rel_path || doc.original_filename || "document.pdf",
         }),
@@ -340,8 +339,7 @@ export function openDocModal(doc) {
 
   function syncModalAddCatRow() {
     syncCategoryRuleFields({
-      catSel: $("#modal-cat"),
-      customInp: $("#modal-custom-cat"),
+      labelCtrl,
       baseCategory: doc.category,
       addRow: $("#modal-add-cat-row"),
       addCb: $("#modal-add-cat-cb"),
@@ -353,6 +351,18 @@ export function openDocModal(doc) {
       previewEl: $("#modal-learn-rule-preview"),
     });
   }
+
+  function refreshModalAddCatAndPath() {
+    syncModalAddCatRow();
+    refreshModalTargetPath();
+  }
+
+  const labelCtrl = attachInlineLabelCreator({
+    selectEl: $("#modal-cat"),
+    hostEl: $("#modal-label-picker-host"),
+    suggestedNewLabel: doc.suggested_new_label || "",
+    onChange: () => refreshModalAddCatAndPath(),
+  });
 
   $("#modal-learn-rule-cb")?.addEventListener("change", syncModalAddCatRow);
   $("#modal-learn-rule-kw")?.addEventListener("input", syncModalAddCatRow);
@@ -393,15 +403,10 @@ export function openDocModal(doc) {
     }
   });
 
-  ["#modal-date", "#modal-cat", "#modal-custom-cat", "#modal-title-input"].forEach((sel) => {
-    $(sel)?.addEventListener("input", refreshModalAddCatAndPath);
+  ["#modal-date", "#modal-title-input"].forEach((sel) => {
+    $(sel)?.addEventListener("input", () => refreshModalTargetPath());
     $(sel)?.addEventListener("change", refreshModalAddCatAndPath);
   });
-
-  function refreshModalAddCatAndPath() {
-    syncModalAddCatRow();
-    refreshModalTargetPath();
-  }
 
   $("#modal-reclassify-btn").addEventListener("click", () => {
     openBatchReclassifyModal([doc], {
@@ -413,6 +418,7 @@ export function openDocModal(doc) {
   $("#modal-preview-btn").addEventListener("click", () =>
     openFullFilePreview(`/api/documents/${doc.id}/file`, doc.title, doc.vault_rel_path, {
       docId: doc.id,
+      doc,
       onBack: () => openDocModal(doc),
     })
   );
@@ -434,13 +440,13 @@ export function openDocModal(doc) {
   });
 
   $("#modal-save-btn").addEventListener("click", async () => {
-    const btn = $("#modal-save-btn");
-    const chosenCat = resolveCategoryValue($("#modal-cat"), $("#modal-custom-cat"), "");
-    if (!chosenCat) {
-      toast("Please enter a custom label", true);
-      $("#modal-custom-cat")?.focus();
+    const chosenCat = labelCtrl.getEffectiveCategory();
+    if (labelCtrl.isCreatorOpen() && !chosenCat) {
+      toast("Enter a name for the new label, or click × to cancel.", true);
+      labelCtrl.focusNameInput();
       return;
     }
+    const btn = $("#modal-save-btn");
     btn.disabled = true;
     const addCategory = Boolean($("#modal-add-cat-cb")?.checked);
     const patchPayload = {

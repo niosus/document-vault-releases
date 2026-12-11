@@ -69,7 +69,7 @@ function buildVaultCardInnerHtml(doc, isSelected) {
   `;
 }
 
-function createVaultCardElement(doc) {
+function createVaultCardElement(doc, { eager = false } = {}) {
   const docId = Number(doc.id);
   const isSelected = state.selectedDocIds.has(docId);
   const card = document.createElement("article");
@@ -78,6 +78,13 @@ function createVaultCardElement(doc) {
   card.dataset.relPath = doc.vault_rel_path || "";
   card.dataset.docSig = getDocCardSig(doc);
   card.innerHTML = buildVaultCardInnerHtml(doc, isSelected);
+  if (eager && typeof card.querySelector === "function") {
+    const img = card.querySelector(".vault-thumb img");
+    if (img) {
+      img.removeAttribute?.("loading");
+      img.decoding = "sync";
+    }
+  }
   return card;
 }
 
@@ -97,30 +104,38 @@ export function syncVaultCardElement(card, doc) {
   card.classList.toggle("vault-item-selected", isSelected);
 }
 
+let ghostCleanupTimer = null;
+
+function clearExitGhosts(animLayer = $("#vault-anim-layer")) {
+  clearTimeout(ghostCleanupTimer);
+  ghostCleanupTimer = null;
+  if (animLayer) animLayer.innerHTML = "";
+}
+
 function spawnExitGhosts(cardsWithRects, stageRect, animLayer) {
   if (!stageRect || !animLayer) return 0;
+  clearExitGhosts(animLayer);
   const vh = window.innerHeight || 900;
   let count = 0;
   for (const { el, rect } of cardsWithRects) {
     if (count >= 24) break;
-    if (rect.bottom <= -40 || rect.top >= vh + 40) continue;
-    const ghost = el.cloneNode(true);
-    ghost.removeAttribute("id");
-    ghost.classList.remove("vault-item-enter", "vault-item-moving", "vault-item-highlight");
-    ghost.classList.add("vault-item-ghost");
-    ghost.style.left = `${rect.left - stageRect.left}px`;
-    ghost.style.top = `${rect.top - stageRect.top}px`;
-    ghost.style.width = `${rect.width}px`;
-    ghost.style.height = `${rect.height}px`;
-    ghost.style.transition = "";
-    ghost.style.transform = "";
-    animLayer.appendChild(ghost);
+    if (!rect || rect.bottom <= -40 || rect.top >= vh + 40) continue;
+    // Move the already-decoded card DOM node instead of cloning so <img> bitmaps never blank & re-pop.
+    el.removeAttribute?.("id");
+    el.classList.remove("vault-item-enter", "vault-item-moving", "vault-item-settle", "vault-item-highlight");
+    el.classList.add("vault-item-ghost");
+    el.style.left = `${rect.left - stageRect.left}px`;
+    el.style.top = `${rect.top - stageRect.top}px`;
+    el.style.width = `${rect.width}px`;
+    el.style.height = `${rect.height}px`;
+    el.style.transition = "";
+    el.style.transform = "";
+    el.style.removeProperty("--enter-delay");
+    animLayer.appendChild(el);
     count += 1;
   }
   if (count > 0) {
-    requestAnimationFrame(() => {
-      Array.from(animLayer.children).forEach((g) => g.classList.add("vault-item-ghost-leave"));
-    });
+    ghostCleanupTimer = setTimeout(() => clearExitGhosts(animLayer), 250);
   }
   return count;
 }
@@ -128,12 +143,11 @@ function spawnExitGhosts(cardsWithRects, stageRect, animLayer) {
 function scheduleVaultAnimCleanup(delayMs = 360) {
   clearTimeout(state.vaultAnimCleanupTimer);
   state.vaultAnimCleanupTimer = setTimeout(() => {
-    const animLayer = $("#vault-anim-layer");
-    if (animLayer) animLayer.innerHTML = "";
+    clearExitGhosts();
     const grid = $("#vault-list");
     if (grid) {
       Array.from(grid.children).forEach((el) => {
-        el.classList.remove("vault-item-enter", "vault-item-moving");
+        el.classList.remove("vault-item-enter", "vault-item-moving", "vault-item-settle");
         el.style.transition = "";
         el.style.transform = "";
         el.style.removeProperty("--enter-delay");
@@ -172,7 +186,44 @@ export function appendVaultCards(newDocs) {
   }
 }
 
-export function renderVaultGrid(docs, { animateMode = "filter" } = {}) {
+let vaultStageHeightTimer = null;
+
+function animateVaultStageHeight(stage, oldHeight, reducedMotion, animateMode) {
+  clearTimeout(vaultStageHeightTimer);
+  vaultStageHeightTimer = null;
+  if (!stage || !stage.style) return;
+  if (
+    reducedMotion ||
+    animateMode !== "filter" ||
+    oldHeight <= 0 ||
+    typeof stage.getBoundingClientRect !== "function" ||
+    typeof requestAnimationFrame !== "function"
+  ) {
+    stage.style.transition = "";
+    stage.style.height = "";
+    return;
+  }
+  stage.style.transition = "none";
+  stage.style.height = "";
+  const newHeight = Number(stage.getBoundingClientRect()?.height || 0);
+  if (newHeight <= 0 || Math.abs(oldHeight - newHeight) <= 2) {
+    stage.style.transition = "";
+    return;
+  }
+  stage.style.height = `${oldHeight}px`;
+  void stage.offsetHeight;
+  requestAnimationFrame(() => {
+    stage.style.transition = "";
+    stage.style.height = `${newHeight}px`;
+  });
+  vaultStageHeightTimer = setTimeout(() => {
+    stage.style.height = "";
+    stage.style.transition = "";
+    vaultStageHeightTimer = null;
+  }, 290);
+}
+
+export function renderVaultGrid(docs, { animateMode = "filter", forceFadeExit = false } = {}) {
   const grid = $("#vault-list");
   const stage = $("#vault-grid-stage");
   const animLayer = $("#vault-anim-layer");
@@ -180,7 +231,17 @@ export function renderVaultGrid(docs, { animateMode = "filter" } = {}) {
 
   clearTimeout(state.vaultAnimCleanupTimer);
   state.vaultAnimCleanupTimer = null;
-  if (animLayer) animLayer.innerHTML = "";
+  clearTimeout(vaultStageHeightTimer);
+  vaultStageHeightTimer = null;
+  clearExitGhosts(animLayer);
+
+  const oldStageHeight = stage && typeof stage.getBoundingClientRect === "function"
+    ? Number(stage.getBoundingClientRect()?.height || 0)
+    : 0;
+  if (stage?.style) {
+    stage.style.transition = "none";
+    stage.style.height = "";
+  }
 
   const existingCards = new Map();
   const existingRects = new Map();
@@ -193,7 +254,7 @@ export function renderVaultGrid(docs, { animateMode = "filter" } = {}) {
     const rect = el.getBoundingClientRect();
     existingCards.set(id, el);
     existingRects.set(id, rect);
-    el.classList.remove("vault-item-enter", "vault-item-moving");
+    el.classList.remove("vault-item-enter", "vault-item-moving", "vault-item-settle");
     el.style.transition = "";
     el.style.transform = "";
     el.style.removeProperty("--enter-delay");
@@ -232,6 +293,7 @@ export function renderVaultGrid(docs, { animateMode = "filter" } = {}) {
         state.vaultCategory = "";
         loadVaultDocuments({ reason: "filter" });
       });
+      animateVaultStageHeight(stage, oldStageHeight, reducedMotion, animateMode);
       updateBatchActionBar();
       return;
     }
@@ -414,92 +476,79 @@ export function renderVaultGrid(docs, { animateMode = "filter" } = {}) {
         toast(err.message, true);
       }
     });
+    animateVaultStageHeight(stage, oldStageHeight, reducedMotion, animateMode);
     updateBatchActionBar();
     return;
   }
 
-  if (shouldVirtualizeGrid(grid, docs)) {
-    const handled = renderVirtualGrid(docs, {
-      createCard: createVaultCardElement,
-      syncCard: syncVaultCardElement,
-      onNeedMore: requestMoreVaultDocuments,
-      reset: true,
-    });
-    if (handled) {
-      updateBatchActionBar();
-      return;
-    }
-  } else {
+  const usedVirtual = shouldVirtualizeGrid(grid, docs)
+    ? renderVirtualGrid(docs, {
+        createCard: (d) => createVaultCardElement(d, { eager: true }),
+        syncCard: syncVaultCardElement,
+        onNeedMore: requestMoreVaultDocuments,
+        reset: true,
+      })
+    : false;
+
+  if (!usedVirtual) {
     resetVirtualGrid(grid);
+    const frag = document.createDocumentFragment();
+    docs.forEach((doc, idx) => {
+      const existing = forceFadeExit ? null : existingCards.get(Number(doc.id));
+      let card;
+      if (existing) {
+        syncVaultCardElement(existing, doc);
+        card = existing;
+      } else {
+        card = createVaultCardElement(doc, { eager: idx < 24 });
+      }
+      frag.appendChild(card);
+    });
+    grid.innerHTML = "";
+    grid.appendChild(frag);
   }
 
-  const nextIds = new Set(docs.map((d) => Number(d.id)));
+  const mountedCards = Array.from(grid.children).filter(
+    (el) => el.classList && el.classList.contains("vault-item")
+  );
+  const mountedIds = new Set(mountedCards.map((el) => Number(el.dataset.docId)));
+
+  let spawnedExitCount = 0;
   if (!reducedMotion && animateMode === "filter" && existingCards.size > 0) {
     const leaving = [];
     existingCards.forEach((el, id) => {
-      if (!nextIds.has(id)) {
+      if (forceFadeExit || !mountedIds.has(id)) {
         leaving.push({ el, rect: existingRects.get(id) });
       }
     });
     if (leaving.length > 0) {
-      spawnExitGhosts(leaving, stageRect, animLayer);
+      spawnedExitCount = spawnExitGhosts(leaving, stageRect, animLayer);
     }
   }
 
-  const frag = document.createDocumentFragment();
   const reusedMoving = [];
-  let enterIdx = 0;
-
-  docs.forEach((doc) => {
-    const docId = Number(doc.id);
-    const existing = existingCards.get(docId);
-    let card;
-    if (existing) {
-      syncVaultCardElement(existing, doc);
-      card = existing;
-    } else {
-      card = createVaultCardElement(doc);
-    }
-
-    if (animateMode === "open") {
-      if (!reducedMotion && enterIdx < 24) {
-        card.classList.add("vault-item-enter");
-        card.style.setProperty("--enter-delay", `${Math.min(enterIdx, 12) * 22}ms`);
-      }
-      enterIdx += 1;
-    } else if (existing && animateMode === "filter") {
-      reusedMoving.push({ card, oldRect: existingRects.get(docId) });
-    } else if (!existing && animateMode === "filter") {
-      if (!reducedMotion && enterIdx < 24) {
-        card.classList.add("vault-item-enter");
-        card.style.setProperty("--enter-delay", `${Math.min(enterIdx, 10) * 18}ms`);
-      }
-      enterIdx += 1;
-    }
-
-    frag.appendChild(card);
+  const enteringCards = [];
+  mountedCards.forEach((card) => {
+    const docId = Number(card.dataset.docId);
+    const existing = forceFadeExit ? null : existingCards.get(docId);
+    if (animateMode === "open" || (!existing && animateMode === "filter")) enteringCards.push(card);
+    else if (existing && animateMode === "filter") reusedMoving.push({ card, oldRect: existingRects.get(docId) });
   });
-
-  grid.innerHTML = "";
-  grid.appendChild(frag);
-
+  const movedSet = new Set();
   if (!reducedMotion && animateMode === "filter" && reusedMoving.length > 0) {
     const vh = window.innerHeight || 900;
     const flipTargets = [];
-    const maxFlip = Math.min(reusedMoving.length, 120);
-    for (let i = 0; i < maxFlip; i += 1) {
+    for (let i = 0; i < Math.min(reusedMoving.length, 120); i += 1) {
       const { card, oldRect } = reusedMoving[i];
       const newRect = card.getBoundingClientRect();
-      const nearViewport =
-        (oldRect.bottom >= -220 && oldRect.top <= vh + 360) ||
-        (newRect.bottom >= -220 && newRect.top <= vh + 360);
-      if (!nearViewport) continue;
+      const near = (oldRect.bottom >= -220 && oldRect.top <= vh + 360) || (newRect.bottom >= -220 && newRect.top <= vh + 360);
       const dx = oldRect.left - newRect.left;
       const dy = oldRect.top - newRect.top;
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+      if (near && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) {
         card.style.transition = "none";
         card.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
         flipTargets.push(card);
+        movedSet.add(card);
       }
     }
     if (flipTargets.length > 0) {
@@ -513,10 +562,26 @@ export function renderVaultGrid(docs, { animateMode = "filter" } = {}) {
       });
     }
   }
-
-  if (!reducedMotion && animateMode !== "none") {
-    scheduleVaultAnimCleanup(animateMode === "open" ? 600 : 380);
+  if (!reducedMotion && enteringCards.length > 0) {
+    const baseDelay = animateMode === "filter" ? (spawnedExitCount > 0 ? 130 : (movedSet.size > 0 ? 60 : 30)) : 0;
+    enteringCards.slice(0, 24).forEach((card, i) => {
+      card.classList.add("vault-item-enter");
+      card.style.setProperty("--enter-delay", `${baseDelay + Math.min(i, 10) * 22}ms`);
+    });
+    if (animateMode === "filter" && reusedMoving.length > 0) {
+      let settleIdx = 0;
+      reusedMoving.forEach(({ card }) => {
+        if (movedSet.has(card) || settleIdx >= 24) return;
+        card.classList.add("vault-item-settle");
+        card.style.setProperty("--enter-delay", `${Math.min(settleIdx, 8) * 18}ms`);
+        settleIdx += 1;
+      });
+    }
   }
+  if (!reducedMotion && animateMode !== "none") scheduleVaultAnimCleanup(720);
 
+  if (!usedVirtual) {
+    animateVaultStageHeight(stage, oldStageHeight, reducedMotion, animateMode);
+  }
   updateBatchActionBar();
 }
