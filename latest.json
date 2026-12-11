@@ -1,24 +1,37 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-09T20:43:39Z",
+  "generated_at": "2026-12-11T11:51:51Z",
   "repo": "niosus/document-vault-releases",
   "releases_url": "https://github.com/niosus/document-vault-releases/releases",
   "appcast_url": "https://document-vault.app/appcast.xml",
   "latest": {
-    "version": "0.3.21",
-    "tag": "v0.3.21",
-    "title": "Document Vault v0.3.21",
+    "version": "0.4.0",
+    "tag": "v0.4.0",
+    "title": "Document Vault v0.4.0",
     "prerelease": false,
     "signed": true,
-    "published_at": "2026-12-09T20:42:41Z",
-    "dmg_name": "Document-Vault-0.3.21-arm64.dmg",
-    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.3.21/Document-Vault-0.3.21-arm64.dmg",
-    "size_bytes": 381848036,
-    "notes": "Document Vault v0.3.21 introduces a streamlined Action Needed review stepper, smarter fallback category reasoning, AI-guided filing rules, virtualized Vault scrolling for large archives, and cleaner Undated folder organization.\n\n### Faster Review & Verification\n- **Unified Action Needed stepper**: Walk through pending scans and flagged documents in one focused **Review & Verify** modal with keyboard shortcuts, 1-click **Confirm & Verify** / **Approve & File**, and **Mark All Verified\u2026**\u2014collapsing cleanly to an **All clear** bar when nothing needs attention.\n- **In-place custom labels & viewer return**: Enter a **+ Custom label\u2026** directly inside Action Needed and Document Edit modals, apply AI-suggested labels with one click, and return seamlessly to your active review modal when closing the full document viewer.\n- **Undated folders & 1-click migration**: Undated documents now file under `Undated` instead of `Unknown Year`, with a 1-click **Migrate to Undated** action for existing vaults and preserved verification state for intentionally undated files.\n\n### Smarter AI Categorization & Rules\n- **\u201cOther\u201d fallback reasoning**: When a scan initially classifies as `Other`, a dedicated second-pass check re-evaluates whether an existing category or suggested new label fits better, temporarily escalating reasoning when needed.\n- **Plain-English AI filing rules**: Replace fragile keyword matching with multi-line natural-language filing rules and a live AI prompt preview, while normalizing suggested folder labels to Title Case.\n\n### Smoother Performance & Polish\n- **Virtualized Vault grid scrolling**: Row-virtualized grid rendering keeps scrolling crisp and responsive across thousands of archived documents.\n- **Engineered in Switzerland & website updates**: Added an **Engineered in Switzerland** badge to the app and website footers, alongside cleaner release notes and release-synced live demos on `document-vault.app`.",
-    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.3.21"
+    "published_at": "2026-12-11T11:51:40Z",
+    "dmg_name": "Document-Vault-0.4.0-arm64.dmg",
+    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.4.0/Document-Vault-0.4.0-arm64.dmg",
+    "size_bytes": 383984360,
+    "notes": "Document Vault v0.4.0 refines the Action Needed review flow, introduces cascading label navigation in the Vault, unifies folder and filename templates in Settings, and smooths card and sublabel animations throughout the app.\n\n### Faster Review & Verification\n- **Review ribbon & background reclassification**: Switch between pending items from a compact review ribbon and click **Reclassify with AI** (with optional per-run AI overrides) to process entries in the background while keeping the modal open.\n- **In-place custom & nested labels**: Add custom labels directly in the review dialog even when no AI suggestion is shown, choose an optional base label for sublabels, and automatically normalize all label paths to your separator style.\n- **Direct delete & dark-mode preview polish**: Permanently delete duplicates or unwanted files from disk (with confirmation) right inside review, invert dark-mode thumbnails on review cards when dark inversion is enabled, and keep the top-anchored stepper steady as items change.\n\n### Vault Navigation & Transitions\n- **Recursive label tree & split chevron**: Hover any parent label pill with a left split chevron to reveal nested sublabels recursively, or click to expand an animated sublabel bar.\n- **Smooth card & filter choreography**: Cards smoothly crossfade when returning to **All**, glide via FLIP when switching categories, and open directly to an **Edit / Move** action with the stored Vault path shown in the viewer footer.\n\n### Unified Path Builder & Compact Settings\n- **Unified folder & filename templates**: Configure folders and filenames together with live example pills (`Month Number`, `Month Name`, `Root Category`), a shared **Multi-Word Separator**, and automatic fallback to `Other` (with warning) when deleting a label.\n- **Cleaner MLX Vision & Speed settings**: Streamlined visual controls replace bulky select lists, paired with friendlier local-first header copy.",
+    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.4.0"
   },
   "prerelease": null,
   "history": [
+    {
+      "version": "0.4.0",
+      "tag": "v0.4.0",
+      "title": "Document Vault v0.4.0",
+      "prerelease": false,
+      "signed": true,
+      "published_at": "2026-12-11T11:51:40Z",
+      "dmg_name": "Document-Vault-0.4.0-arm64.dmg",
+      "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.4.0/Document-Vault-0.4.0-arm64.dmg",
+      "size_bytes": 383984360,
+      "notes": "Document Vault v0.4.0 refines the Action Needed review flow, introduces cascading label navigation in the Vault, unifies folder and filename templates in Settings, and smooths card and sublabel animations throughout the app.\n\n### Faster Review & Verification\n- **Review ribbon & background reclassification**: Switch between pending items from a compact review ribbon and click **Reclassify with AI** (with optional per-run AI overrides) to process entries in the background while keeping the modal open.\n- **In-place custom & nested labels**: Add custom labels directly in the review dialog even when no AI suggestion is shown, choose an optional base label for sublabels, and automatically normalize all label paths to your separator style.\n- **Direct delete & dark-mode preview polish**: Permanently delete duplicates or unwanted files from disk (with confirmation) right inside review, invert dark-mode thumbnails on review cards when dark inversion is enabled, and keep the top-anchored stepper steady as items change.\n\n### Vault Navigation & Transitions\n- **Recursive label tree & split chevron**: Hover any parent label pill with a left split chevron to reveal nested sublabels recursively, or click to expand an animated sublabel bar.\n- **Smooth card & filter choreography**: Cards smoothly crossfade when returning to **All**, glide via FLIP when switching categories, and open directly to an **Edit / Move** action with the stored Vault path shown in the viewer footer.\n\n### Unified Path Builder & Compact Settings\n- **Unified folder & filename templates**: Configure folders and filenames together with live example pills (`Month Number`, `Month Name`, `Root Category`), a shared **Multi-Word Separator**, and automatic fallback to `Other` (with warning) when deleting a label.\n- **Cleaner MLX Vision & Speed settings**: Streamlined visual controls replace bulky select lists, paired with friendlier local-first header copy.",
+      "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.4.0"
+    },
     {
       "version": "0.3.21",
       "tag": "v0.3.21",

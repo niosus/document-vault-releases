@@ -3,6 +3,29 @@
   <channel>
     <title>Document Vault</title>
     <item>
+      <title>Version 0.4.0</title>
+      <pubDate>Fri, 11 Dec 2026 11:50:28 +0000</pubDate>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description>&lt;p&gt;Document Vault v0.4.0 refines the Action Needed review flow, introduces cascading label navigation in the Vault, unifies folder and filename templates in Settings, and smooths card and sublabel animations throughout the app.&lt;/p&gt;
+&lt;h3&gt;Faster Review &amp;amp; Verification&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Review ribbon &amp;amp; background reclassification&lt;/strong&gt;: Switch between pending items from a compact review ribbon and click &lt;strong&gt;Reclassify with AI&lt;/strong&gt; (with optional per-run AI overrides) to process entries in the background while keeping the modal open.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;In-place custom &amp;amp; nested labels&lt;/strong&gt;: Add custom labels directly in the review dialog even when no AI suggestion is shown, choose an optional base label for sublabels, and automatically normalize all label paths to your separator style.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Direct delete &amp;amp; dark-mode preview polish&lt;/strong&gt;: Permanently delete duplicates or unwanted files from disk (with confirmation) right inside review, invert dark-mode thumbnails on review cards when dark inversion is enabled, and keep the top-anchored stepper steady as items change.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Vault Navigation &amp;amp; Transitions&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Recursive label tree &amp;amp; split chevron&lt;/strong&gt;: Hover any parent label pill with a left split chevron to reveal nested sublabels recursively, or click to expand an animated sublabel bar.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Smooth card &amp;amp; filter choreography&lt;/strong&gt;: Cards smoothly crossfade when returning to &lt;strong&gt;All&lt;/strong&gt;, glide via FLIP when switching categories, and open directly to an &lt;strong&gt;Edit / Move&lt;/strong&gt; action with the stored Vault path shown in the viewer footer.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Unified Path Builder &amp;amp; Compact Settings&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Unified folder &amp;amp; filename templates&lt;/strong&gt;: Configure folders and filenames together with live example pills (&lt;code&gt;Month Number&lt;/code&gt;, &lt;code&gt;Month Name&lt;/code&gt;, &lt;code&gt;Root Category&lt;/code&gt;), a shared &lt;strong&gt;Multi-Word Separator&lt;/strong&gt;, and automatic fallback to &lt;code&gt;Other&lt;/code&gt; (with warning) when deleting a label.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Cleaner MLX Vision &amp;amp; Speed settings&lt;/strong&gt;: Streamlined visual controls replace bulky select lists, paired with friendlier local-first header copy.&lt;/li&gt;
+&lt;/ul&gt;</description>
+      <enclosure url="https://github.com/niosus/document-vault-releases/releases/download/v0.4.0/Document-Vault-0.4.0-arm64.dmg" sparkle:version="0.4.0" sparkle:shortVersionString="0.4.0" length="383984360" type="application/octet-stream" sparkle:edSignature="cfNyfLwTWTs4uDFABE9szzk/05kfsk/aDjnAXiZmvjGOfoYxjWeCd3KL3c54HP+sTp0hPJCtBRkrJYN3rDKRBA==" />
+    </item>
+    <item>
       <title>Version 0.3.21</title>
       <pubDate>Wed, 09 Dec 2026 20:29:48 +0000</pubDate>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
