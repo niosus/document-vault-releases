@@ -1,24 +1,37 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T11:52:08Z",
+  "generated_at": "2026-12-12T23:34:33Z",
   "repo": "niosus/document-vault-releases",
   "releases_url": "https://github.com/niosus/document-vault-releases/releases",
   "appcast_url": "https://document-vault.app/appcast.xml",
   "latest": {
-    "version": "0.4.0",
-    "tag": "v0.4.0",
-    "title": "Document Vault v0.4.0",
+    "version": "0.4.1",
+    "tag": "v0.4.1",
+    "title": "Document Vault v0.4.1",
     "prerelease": false,
     "signed": true,
-    "published_at": "2026-12-11T11:51:40Z",
-    "dmg_name": "Document-Vault-0.4.0-arm64.dmg",
-    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.4.0/Document-Vault-0.4.0-arm64.dmg",
-    "size_bytes": 383984360,
-    "notes": "Document Vault v0.4.0 refines the Action Needed review flow, introduces cascading label navigation in the Vault, unifies folder and filename templates in Settings, and smooths card and sublabel animations throughout the app.\n\n### Faster Review & Verification\n- **Review ribbon & background reclassification**: Switch between pending items from a compact review ribbon and click **Reclassify with AI** (with optional per-run AI overrides) to process entries in the background while keeping the modal open.\n- **In-place custom & nested labels**: Add custom labels directly in the review dialog even when no AI suggestion is shown, choose an optional base label for sublabels, and automatically normalize all label paths to your separator style.\n- **Direct delete & dark-mode preview polish**: Permanently delete duplicates or unwanted files from disk (with confirmation) right inside review, invert dark-mode thumbnails on review cards when dark inversion is enabled, and keep the top-anchored stepper steady as items change.\n\n### Vault Navigation & Transitions\n- **Recursive label tree & split chevron**: Hover any parent label pill with a left split chevron to reveal nested sublabels recursively, or click to expand an animated sublabel bar.\n- **Smooth card & filter choreography**: Cards smoothly crossfade when returning to **All**, glide via FLIP when switching categories, and open directly to an **Edit / Move** action with the stored Vault path shown in the viewer footer.\n\n### Unified Path Builder & Compact Settings\n- **Unified folder & filename templates**: Configure folders and filenames together with live example pills (`Month Number`, `Month Name`, `Root Category`), a shared **Multi-Word Separator**, and automatic fallback to `Other` (with warning) when deleting a label.\n- **Cleaner MLX Vision & Speed settings**: Streamlined visual controls replace bulky select lists, paired with friendlier local-first header copy.",
-    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.4.0"
+    "published_at": "2026-12-12T23:34:25Z",
+    "dmg_name": "Document-Vault-0.4.1-arm64.dmg",
+    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.4.1/Document-Vault-0.4.1-arm64.dmg",
+    "size_bytes": 378324327,
+    "notes": "Document Vault v0.4.1 fixes the topbar vision model popover when a model is active in memory and updates licensing and website copy to reflect lifetime updates.\n\n### Fixes & Licensing Polish\n- **Topbar vision model popover**: Fixed a bug where clicking the status pill while a model was loaded in unified memory opened a blank popover instead of showing model status, memory unload countdown, and quick actions.\n- **Lifetime updates & clearer plan copy**: Starter and Personal licenses now include all future updates, paired with simpler Business contact wording and cleaner local-currency messaging in the upgrade modal and on `document-vault.app`.\n- **Interactive demo polish**: Stopped simulated scans cleanly once the pending counter reaches zero and refined layout and release metadata on the product website.",
+    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.4.1"
   },
   "prerelease": null,
   "history": [
+    {
+      "version": "0.4.1",
+      "tag": "v0.4.1",
+      "title": "Document Vault v0.4.1",
+      "prerelease": false,
+      "signed": true,
+      "published_at": "2026-12-12T23:34:25Z",
+      "dmg_name": "Document-Vault-0.4.1-arm64.dmg",
+      "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.4.1/Document-Vault-0.4.1-arm64.dmg",
+      "size_bytes": 378324327,
+      "notes": "Document Vault v0.4.1 fixes the topbar vision model popover when a model is active in memory and updates licensing and website copy to reflect lifetime updates.\n\n### Fixes & Licensing Polish\n- **Topbar vision model popover**: Fixed a bug where clicking the status pill while a model was loaded in unified memory opened a blank popover instead of showing model status, memory unload countdown, and quick actions.\n- **Lifetime updates & clearer plan copy**: Starter and Personal licenses now include all future updates, paired with simpler Business contact wording and cleaner local-currency messaging in the upgrade modal and on `document-vault.app`.\n- **Interactive demo polish**: Stopped simulated scans cleanly once the pending counter reaches zero and refined layout and release metadata on the product website.",
+      "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.4.1"
+    },
     {
       "version": "0.4.0",
       "tag": "v0.4.0",
