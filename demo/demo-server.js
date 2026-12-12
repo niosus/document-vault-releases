@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "0.4.0";
+  const APP_VERSION = "0.4.1";
 
   function sanitizeDemoVersion(raw) {
     const cleaned = String(raw || "").trim().replace(/^v/i, "");
@@ -759,7 +759,7 @@
             "Unlimited processed documents",
             "1 Mac activation",
             "Works 100% offline after activation",
-            "All v1.x updates included",
+            "All future updates included",
           ],
         },
         {
@@ -778,15 +778,15 @@
             "Unlimited processed documents",
             "Up to 3 Mac activations",
             "Deactivate & transfer Macs anytime",
-            "All v1.x updates included",
+            "All future updates included",
           ],
         },
         {
           id: "business",
           name: "Business",
-          subtitle: "Teams & commercial use",
+          subtitle: "Teams & companies",
           seats: null,
-          seats_label: "5+ Macs",
+          seats_label: "Teams",
           prices: null,
           billing: "Custom quote",
           checkout_url: "",
@@ -794,9 +794,9 @@
           contact_only: true,
           contact_email: "hello@document-vault.app",
           features: [
-            "5+ seats & shared team vaults",
-            "Custom VAT invoice & procurement",
-            "Priority onboarding support",
+            "Multi-Mac & commercial licensing",
+            "Flexible team seat bundles",
+            "Direct contact with the founder",
           ],
         },
       ],
@@ -1268,9 +1268,25 @@
     if ((path === "/api/watcher/scan" || path === "/api/onboarding/sample") && method === "POST") {
       const blocked = demoQuotaErrorResponse();
       if (blocked) return blocked;
+      if (path === "/api/watcher/scan" && db.pendingScanCount <= 0) {
+        return jsonResponse({
+          processed: 0,
+          filed: 0,
+          queued: 0,
+          skipped: 0,
+          review: 0,
+          pending_reviews: db.reviewItems.length,
+          cancelled: false,
+          waiting_for_model: 0,
+          documents: [],
+          watcher: buildWatcherSnapshot(),
+        });
+      }
       const preset = DEMO_SIMULATED_SCANS[db.scanIndex % DEMO_SIMULATED_SCANS.length];
       db.scanIndex += 1;
-      db.pendingScanCount = Math.max(0, db.pendingScanCount - 1);
+      if (path === "/api/watcher/scan") {
+        db.pendingScanCount = Math.max(0, db.pendingScanCount - 1);
+      }
       const sampleName = path.endsWith("/sample") ? `Sample_${preset.filename}` : preset.filename;
       const doc = addNewDemoDocument({
         filename: sampleName,
@@ -2127,28 +2143,53 @@
     },
   };
 
-  function bindDemoScanButtonLabel() {
+  function syncDemoScanButton() {
     if (typeof document.getElementById !== "function") return;
     const scanBtn = document.getElementById("scan-now-btn");
     if (!scanBtn) return;
-    const syncLabel = () => {
-      const current = String(scanBtn.textContent || "").trim();
-      if (!current || current === "Scan Now") {
-        scanBtn.textContent = "Simulate scan";
+    let syncing = false;
+    const syncState = () => {
+      if (syncing) return;
+      syncing = true;
+      try {
+        const current = String(scanBtn.textContent || "").trim();
+        if (!current || current === "Scan Now") {
+          scanBtn.textContent = "Simulate scan";
+        }
+        const noPending = db.pendingScanCount <= 0;
+        if (noPending) {
+          if (!scanBtn.disabled) scanBtn.disabled = true;
+          scanBtn.title = "No pending scans left — click Reset above or drop a file";
+        } else if (current !== "Scanning…") {
+          if (scanBtn.disabled) scanBtn.disabled = false;
+          scanBtn.title = "Simulate scanning the next incoming file";
+        }
+      } finally {
+        syncing = false;
       }
     };
-    syncLabel();
+    syncState();
     if (typeof MutationObserver === "function") {
-      const observer = new MutationObserver(syncLabel);
-      observer.observe(scanBtn, { childList: true, characterData: true, subtree: true });
+      const observer = new MutationObserver(syncState);
+      observer.observe(scanBtn, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["disabled"],
+      });
+      const pendingBadge = document.getElementById("dump-pending-badge");
+      if (pendingBadge) {
+        observer.observe(pendingBadge, { childList: true, characterData: true, subtree: true });
+      }
     }
   }
 
   if (typeof document.addEventListener === "function") {
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", bindDemoScanButtonLabel);
+      document.addEventListener("DOMContentLoaded", syncDemoScanButton);
     } else {
-      bindDemoScanButtonLabel();
+      syncDemoScanButton();
     }
   }
 })();

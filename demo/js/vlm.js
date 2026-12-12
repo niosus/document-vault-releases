@@ -423,7 +423,7 @@ function renderVlmPopover(h = state.latestHealth) {
     const name = shortModelLabel(vlm.selected_model);
     const isInRam = vlm.loaded_model === vlm.selected_model;
     const ramInfo = isInRam
-      ? `Loaded in RAM${typeof vlm.unload_in_seconds === "number" ? ` · auto-unloads in ${formatDurationShort(vlm.unload_in_seconds)}` : ""}`
+      ? `Loaded in RAM${typeof vlm.unload_in_seconds === "number" ? ` · auto-unloads in ${formatUnloadTooltip(vlm.unload_in_seconds)}` : ""}`
       : "Cached on disk · loads automatically on next scan";
     html = `
       <div class="vlm-popover-head">

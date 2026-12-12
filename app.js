@@ -15,7 +15,6 @@
     "Europe/Vilnius", "Europe/Valletta", "Europe/Nicosia", "Europe/Zagreb",
   ]);
   const DEFAULT_RELEASES_URL = "https://github.com/niosus/document-vault-releases/releases";
-  const DEFAULT_APPCAST_URL = "https://document-vault.app/appcast.xml";
 
   let currentPayload = null;
   let activeReleaseTab = "latest";
@@ -425,16 +424,10 @@
     clearEl(metaEl);
 
     const chips = [];
-    if (latest) {
-      const parts = [`Latest v${latest.version}`];
-      const sz = formatBytes(latest.size_bytes);
-      if (sz) parts.push(sz);
-      const dt = formatDate(latest.published_at);
-      if (dt) parts.push(dt);
-      parts.push(latest.signed ? "Signed & Notarized" : "Unsigned");
-      chips.push(parts.join(" · "));
-    } else {
-      chips.push("Signed stable release coming soon");
+    if (!latest) {
+      chips.push("Stable release coming soon");
+    } else if (!latest.signed) {
+      chips.push("Unsigned");
     }
 
     if (prerelease && includePrerelease) {
@@ -445,6 +438,7 @@
       chips.push(label);
     }
 
+    metaEl.classList.toggle("hidden", chips.length === 0);
     chips.forEach((text, idx) => {
       if (idx > 0) metaEl.appendChild(createEl("span", "meta-sep", "·"));
       metaEl.appendChild(createEl("span", "meta-chip", text));
@@ -467,12 +461,13 @@
     const titleWrap = createEl("div", "release-detail-title");
     titleWrap.appendChild(createEl("h3", "", rel.title || `Document Vault v${rel.version}`));
 
-    const badge = createEl(
-      "span",
-      `status-badge ${rel.signed ? "status-signed" : "status-preview"}`,
-      rel.signed ? "Signed & Notarized" : rel.prerelease ? "Unsigned Preview" : "Unsigned"
-    );
-    titleWrap.appendChild(badge);
+    if (!rel.signed) {
+      titleWrap.appendChild(
+        createEl("span", "status-badge status-preview", rel.prerelease ? "Unsigned Preview" : "Unsigned")
+      );
+    } else if (rel.prerelease) {
+      titleWrap.appendChild(createEl("span", "status-badge status-preview", "Preview"));
+    }
 
     const metaParts = [];
     if (rel.version) metaParts.push(`v${rel.version}`);
@@ -565,11 +560,18 @@
       const row = createEl("div", "history-row");
       const main = createEl("div", "history-main");
       main.appendChild(createEl("strong", "", `v${item.version}`));
+      const historyBadgeLabel = !item.signed
+        ? item.prerelease
+          ? "Unsigned Preview"
+          : "Unsigned"
+        : item.prerelease
+          ? "Pre-release"
+          : "Stable";
       main.appendChild(
         createEl(
           "span",
           `status-badge ${item.signed ? "status-signed" : "status-preview"}`,
-          item.prerelease ? "Pre-release" : item.signed ? "Stable" : "Unsigned"
+          historyBadgeLabel
         )
       );
       const info = [formatDate(item.published_at), formatBytes(item.size_bytes)]
@@ -651,7 +653,7 @@
     if (nextTab === "latest") {
       renderReleaseDetail(
         data.latest || null,
-        "Stable signed & notarized release is coming soon. Switch to the Pre-release tab to try the latest preview build."
+        "Stable release is coming soon. Switch to the Pre-release tab to try the latest preview build."
       );
     } else if (nextTab === "prerelease") {
       renderReleaseDetail(
@@ -672,14 +674,9 @@
     showPrereleases = !hasSignedStable && hasAnyPrerelease;
 
     const releasesUrl = currentPayload.releases_url || DEFAULT_RELEASES_URL;
-    const appcastUrl = currentPayload.appcast_url || DEFAULT_APPCAST_URL;
     ["all-releases-link", "footer-releases-link"].forEach((id) => {
       const el = $(id);
       if (el) el.setAttribute("href", releasesUrl);
-    });
-    ["appcast-link", "footer-appcast-link"].forEach((id) => {
-      const el = $(id);
-      if (el) el.setAttribute("href", appcastUrl);
     });
 
     // Primary download buttons (hero + bottom CTA)
@@ -802,7 +799,6 @@
       prerelease: null,
       history: [],
       releases_url: DEFAULT_RELEASES_URL,
-      appcast_url: DEFAULT_APPCAST_URL,
     });
     const status = $("download-status-text");
     if (status) {
