@@ -2,10 +2,12 @@
 
 import { $, state } from "./state.js";
 import { initTheme } from "./theme.js";
+import { initAppUpdateListeners } from "./app_update.js";
 import { initTabsListeners, restoreInitialTab } from "./tabs.js";
 import { initVlmListeners, refreshHealth } from "./vlm.js";
 import { initActivityLogListeners } from "./activity_log.js";
 import { initWatcherListeners } from "./watcher.js";
+import { initQueueBannerListeners } from "./queue_banner.js";
 import { initLicenseListeners } from "./license.js";
 import { initReviewListeners, loadReviewQueue } from "./review.js";
 import { initVaultListeners, loadVaultDocuments } from "./vault_grid.js";
@@ -19,10 +21,12 @@ import { initOnboardingListeners, openSetupModal } from "./onboarding.js";
 let appBooted = false;
 
 export function bindAllListeners() {
+  initAppUpdateListeners();
   initTabsListeners();
   initVlmListeners();
   initActivityLogListeners();
   initWatcherListeners();
+  initQueueBannerListeners();
   initLicenseListeners();
   initReviewListeners();
   initDocModalListeners();

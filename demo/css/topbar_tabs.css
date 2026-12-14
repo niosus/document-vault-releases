@@ -73,6 +73,52 @@
   display: none;
 }
 
+.app-update-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-soft-border);
+  color: var(--primary-soft-text);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.app-update-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+.app-update-badge:hover:not(:disabled) {
+  background: var(--primary-soft-hover);
+  border-color: var(--primary-focus);
+}
+
+.app-update-badge:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.app-update-badge:focus-visible {
+  outline: 2px solid var(--primary-focus);
+  outline-offset: 2px;
+}
+
+.app-update-badge:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .subtitle {
   font-size: 12px;
   color: var(--muted);

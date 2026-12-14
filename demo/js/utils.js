@@ -116,8 +116,50 @@ export function removeCardSmoothly(cardEl, onDone) {
   }, 200);
 }
 
+const API_TOKEN_HEADER = "X-DV-Token";
+const TOKEN_RELOAD_KEY = "dv-api-token-reload-at";
+let cachedApiToken = null;
+
+/** Per-launch API token the server injected into `<meta name="dv-api-token">` (empty in the demo). */
+export function apiToken() {
+  if (cachedApiToken === null) {
+    const meta =
+      typeof document?.querySelector === "function" ? document.querySelector('meta[name="dv-api-token"]') : null;
+    cachedApiToken = meta?.getAttribute("content") || "";
+  }
+  return cachedApiToken;
+}
+
+/**
+ * `fetch` for `/api/*` that adds the `X-DV-Token` header. Use this (or `api()`) for every
+ * API call; `<img src>` and download links rely on the server's SameSite=Strict cookie instead.
+ */
+export async function apiFetch(url, options = {}) {
+  const token = apiToken();
+  const headers = new Headers(options.headers || {});
+  if (token && !headers.has(API_TOKEN_HEADER)) headers.set(API_TOKEN_HEADER, token);
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401) recoverFromStaleApiToken(res);
+  return res;
+}
+
+/** The server restarted with a new token (app relaunch, dev reload): reload once to pick it up. */
+function recoverFromStaleApiToken(res) {
+  res
+    .clone()
+    .json()
+    .then((data) => {
+      if (data?.detail?.code !== "invalid_api_token") return;
+      const last = Number(sessionStorage.getItem(TOKEN_RELOAD_KEY) || 0);
+      if (Date.now() - last < 30000) return;
+      sessionStorage.setItem(TOKEN_RELOAD_KEY, String(Date.now()));
+      window.location.reload();
+    })
+    .catch(() => {});
+}
+
 export async function api(url, options = {}) {
-  const res = await fetch(url, options);
+  const res = await apiFetch(url, options);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const detailObj =

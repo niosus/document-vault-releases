@@ -51,6 +51,8 @@ export const state = {
   latestActivity: [],
   lastActivityRenderKey: "",
   queueExpanded: false,
+  activityBannerOpen: false,
+  activityQueueWasActive: false,
   fastPollTimer: null,
   wasQueueBusy: false,
   lastHealthPollSig: "",

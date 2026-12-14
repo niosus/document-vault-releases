@@ -8,7 +8,7 @@ import { renderCategoryTree } from "./settings_taxonomy.js";
 import { initVlmSettingsUi, syncVlmSettingsUi } from "./settings_vlm_ui.js";
 import { $, state } from "./state.js";
 import { applyInvertDocsDark, getStoredInvertDocsDark } from "./theme.js";
-import { api, esc, syncLegacyMigrationRows, toast } from "./utils.js";
+import { api, apiFetch, esc, syncLegacyMigrationRows, toast } from "./utils.js";
 import { refreshHealth } from "./vlm.js";
 import { openFolderInFinder } from "./watcher.js";
 
@@ -219,7 +219,7 @@ export async function pickFolderForInput(targetInput, promptTitle, { triggerBtn 
     }
   }
   try {
-    const res = await fetch("/api/fs/pick-folder", {
+    const res = await apiFetch("/api/fs/pick-folder", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

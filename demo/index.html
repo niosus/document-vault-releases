@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="dv-api-token" content="" />
   <title>Document Vault — Local AI Scan Organizer</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png?v=20261122a" />
   <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png?v=20261122a" />
@@ -37,7 +38,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=20261211a" />
+  <link rel="stylesheet" href="./styles.css?v=20261214b" />
   <link rel="stylesheet" href="./demo.css" />
 </head>
 <body>
@@ -51,6 +52,7 @@
           <div class="brand-title-row">
             <h1>Document Vault</h1>
             <span id="app-version-badge" class="app-version-badge" title="Application version"></span>
+            <button id="app-update-badge" class="app-update-badge hidden" type="button" title="Update available — click to install"></button>
           </div>
           <span class="subtitle">Private on-device document organization</span>
         </div>
@@ -75,6 +77,12 @@
         </button>
         <div id="vlm-popover" class="vlm-popover hidden" role="dialog" aria-label="Local Vision Model status"></div>
       </div>
+
+      <button id="activity-pill" class="status-pill status-pill-btn activity-pill" type="button" title="Show activity" aria-controls="watcher-live-banner" aria-expanded="false">
+        <span class="dot"></span>
+        <span id="activity-pill-text">Activity</span>
+        <svg class="activity-pill-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
 
       <div class="watcher-controls">
         <label class="switch-label" title="Toggle real-time incoming folder watcher">
@@ -169,6 +177,13 @@
       </div>
     </div>
     <div id="scan-queue-panel" class="scan-queue-panel hidden"></div>
+    <div id="banner-recent" class="banner-recent">
+      <div class="banner-recent-head">
+        <span>Recent activity</span>
+        <button id="banner-view-all-btn" class="btn btn-secondary btn-xs" type="button">View all →</button>
+      </div>
+      <ul id="banner-recent-list" class="banner-recent-list"></ul>
+    </div>
   </div>
 
   <main class="container">
@@ -1008,6 +1023,6 @@
 
   <div id="toast-container" class="toast-container"></div>
   <script src="./demo-server.js"></script>
-  <script type="module" src="./js/main.js?v=20261211a"></script>
+  <script type="module" src="./js/main.js?v=20261214b"></script>
 </body>
 </html>

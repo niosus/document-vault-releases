@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "0.4.1";
+  const APP_VERSION = "0.4.7";
 
   function sanitizeDemoVersion(raw) {
     const cleaned = String(raw || "").trim().replace(/^v/i, "");
@@ -584,7 +584,6 @@
     if (!doc.reliability_status) doc.reliability_status = "verified";
     if (!Array.isArray(doc.reliability_reasons)) doc.reliability_reasons = [];
     if (typeof doc.suggested_new_label !== "string") doc.suggested_new_label = "";
-    if (typeof doc.matched_rule_id !== "string") doc.matched_rule_id = "";
   }
 
   db.docs.forEach(syncDocPaths);
@@ -1354,10 +1353,10 @@
       let filtered = db.docs.filter((d) => {
         if (cat) {
           const catLow = cat.toLowerCase();
-          const dCatLow = String(d.category || "").toLowerCase();
-          const labelsLow = (Array.isArray(d.labels) ? d.labels : []).map((l) => String(l).toLowerCase());
-          const matchesPrefix = dCatLow === catLow || dCatLow.startsWith(`${catLow}/`);
-          if (!matchesPrefix && !labelsLow.includes(catLow)) return false;
+          // Match the label path itself and its descendants only (labels array is the fallback path).
+          const labelsPath = (Array.isArray(d.labels) ? d.labels : []).map((l) => String(l).trim()).filter(Boolean).join("/");
+          const dPathLow = (String(d.category || "").trim() || labelsPath).toLowerCase();
+          if (dPathLow !== catLow && !dPathLow.startsWith(`${catLow}/`)) return false;
         }
         if (year && d.doc_year !== year) return false;
         if (sugLabel && String(d.suggested_new_label || "").trim().toLowerCase() !== sugLabel) return false;
@@ -1825,7 +1824,7 @@
       for (const d of db.docs) {
         const curLow = String(d.category || "").toLowerCase();
         const sugLow = String(d.suggested_new_label || "").toLowerCase();
-        if (body.relocate_files !== false && (curLow === oldLow || curLow.startsWith(oldPrefix))) {
+        if (curLow === oldLow || curLow.startsWith(oldPrefix)) {
           d.category = remap(d.category);
           if (sugLow === oldLow || sugLow.startsWith(oldPrefix)) d.suggested_new_label = "";
           syncDocPaths(d);
@@ -1857,7 +1856,7 @@
       for (const d of db.docs) {
         const curLow = String(d.category || "").toLowerCase();
         const sugLow = String(d.suggested_new_label || "").toLowerCase();
-        if (body.relocate_files && (curLow === low || curLow.startsWith(prefix))) {
+        if (curLow === low || curLow.startsWith(prefix)) {
           d.category = targetLbl;
           d.suggested_new_label = "";
           syncDocPaths(d);

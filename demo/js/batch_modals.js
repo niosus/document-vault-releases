@@ -10,6 +10,7 @@ import { loadSettings } from "./settings.js";
 import { $, $$, state } from "./state.js";
 import {
   api,
+  apiFetch,
   buildCategoryOptions,
   collectLearnRulePayload,
   esc,
@@ -22,7 +23,7 @@ import {
   syncLearnRulePromptPreview,
   toast,
 } from "./utils.js";
-import { clearDocSelection } from "./vault_grid.js";
+import { clearDocSelection, loadVaultDocuments } from "./vault_grid.js";
 import { ensureFastQueuePoll, refreshHealth } from "./vlm.js";
 
 export function openBatchReclassifyModal(selectedDocs, options = {}) {
@@ -252,34 +253,6 @@ export function openBatchMoveModal(selectedDocs) {
         clueText: extractRuleClue(selectedDocs[0]?.title, selectedDocs[0]?.original_filename, selectedDocs[0]?.reason),
       })}
 
-      <details class="reclass-tuning-details">
-        <summary>Per-run AI overrides (optional)</summary>
-        <div class="reclass-tuning-grid">
-          <label class="field" style="margin:0;">
-            <span>Thinking</span>
-            <select id="batch-reclass-thinking">
-              <option value="">Use Setting</option>
-              <option value="off">Off</option>
-              <option value="low">Low</option>
-              <option value="on">On (Deep)</option>
-            </select>
-          </label>
-          <label class="field" style="margin:0;">
-            <span>Vision Detail</span>
-            <select id="batch-reclass-vision-detail">
-              <option value="">Use Setting</option>
-              <option value="high">High (1120)</option>
-              <option value="balanced">Balanced (560)</option>
-              <option value="fast">Fast (280)</option>
-            </select>
-          </label>
-          <label class="field" style="margin:0;">
-            <span>Max Pages</span>
-            <input id="batch-reclass-max-pages" type="number" min="1" max="12" placeholder="Setting" />
-          </label>
-        </div>
-      </details>
-
       <details class="reclass-docs-details" ${selectedDocs.length <= 3 ? "open" : ""}>
         <summary>Selected documents (${selectedDocs.length})</summary>
         <div class="reclass-docs-list">
@@ -394,12 +367,18 @@ export function openBatchMoveModal(selectedDocs) {
       closeAnimatedModal(modal);
       clearDocSelection();
       await loadVaultDocuments();
-      const errCount = (res.errors || []).length;
-      toast(
-        errCount
-          ? `Updated ${res.updated_count} document(s), ${errCount} error(s)`
-          : `Updated ${res.updated_count} document${res.updated_count === 1 ? "" : "s"}`
-      );
+      const errors = res.errors || [];
+      const updatedMsg = `Updated ${res.updated_count} document${res.updated_count === 1 ? "" : "s"}`;
+      if (errors.length) {
+        const first = errors[0];
+        const firstName = first.title || first.vault_rel_path || `#${first.id}`;
+        const more = errors.length > 1 ? ` (+${errors.length - 1} more)` : "";
+        toast(`${updatedMsg}; ${errors.length} failed: ${firstName}: ${first.error}${more}`, true);
+      } else if (res.learned_rule_error) {
+        toast(`${updatedMsg}, but the filing rule was not saved: ${res.learned_rule_error}`, true);
+      } else {
+        toast(updatedMsg);
+      }
     } catch (err) {
       toast(err.message, true);
       btn.disabled = false;
@@ -417,7 +396,7 @@ export async function downloadSelectedZip(selectedDocs) {
   btn.disabled = true;
   btn.textContent = "Preparing ZIP…";
   try {
-    const res = await fetch("/api/documents/batch/download", {
+    const res = await apiFetch("/api/documents/batch/download", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ doc_ids: selectedDocs.map((d) => Number(d.id)) }),

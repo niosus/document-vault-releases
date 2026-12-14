@@ -1,5 +1,6 @@
 /** Health polling, MLX RAM keep-alive clock, VLM status banner, popover, and model-required prompt. */
 
+import { renderAppUpdateBadge } from "./app_update.js";
 import { renderLicenseState } from "./license.js";
 import { closeAnimatedModal, setModalCompact, showAnimatedModal } from "./modals.js";
 import { loadReviewQueue } from "./review.js";
@@ -110,6 +111,7 @@ export async function refreshHealth() {
     if (versionBadge && h.version) {
       versionBadge.textContent = `v${h.version}`;
     }
+    renderAppUpdateBadge(h.update);
     const pill = $("#vlm-pill");
     const pillText = $("#vlm-pill-text");
     pill.classList.remove("status-ok", "status-warn", "status-err", "status-neutral");

@@ -1,13 +1,22 @@
 /** Background watcher topbar, live queue panel, manual scan, Finder reveal, sample PDF, and global drop. */
 
-import { renderActivityLog } from "./activity_log.js";
+import { renderActivityLog, renderBannerRecentActivity } from "./activity_log.js";
 import { renderLicenseState } from "./license.js";
 import { loadReviewQueue } from "./review.js";
 import { loadSettings, settingsSaveInFlight } from "./settings.js";
 import { $, state } from "./state.js";
+import {
+  activityPillStatus,
+  closeQueueBanner,
+  openQueueBanner,
+  queueOutcomeText,
+  summarizeQueue,
+  syncQueueBanner,
+} from "./queue_banner.js";
 import { navigateToVaultDocument } from "./tabs.js";
 import {
   api,
+  formatRelativeOrShortTime,
   handleActionError,
   toast,
 } from "./utils.js";
@@ -40,7 +49,6 @@ export function renderWatcherTopbar(w, { skipReviewReload = false } = {}) {
 
   const queue = w.scan_queue || [];
   const hasWaitingForModel = Boolean(w.waiting_for_model_count > 0 || queue.some((i) => i.status === "waiting_for_model"));
-  const banner = $("#watcher-live-banner");
   const isBusy = Boolean(w.active_file || w.is_scanning);
 
   if (isBusy || hasWaitingForModel) {
@@ -58,9 +66,10 @@ export function renderWatcherTopbar(w, { skipReviewReload = false } = {}) {
   }
   state.wasQueueBusy = isBusy;
 
-  if (isBusy || queue.length > 0) {
-    banner.classList.remove("hidden", "notif-hiding");
-    const doneCount = queue.filter((i) => !["pending", "waiting_for_model", "rendering", "loading", "thinking", "classifying"].includes(i.status)).length;
+  const bannerActive = isBusy || queue.length > 0;
+  if (bannerActive) {
+    const counts = summarizeQueue(queue);
+    const doneCount = queue.length - counts.inProgress;
     const loadProgWrap = $("#live-banner-progress");
     const loadProgBar = $("#live-banner-progress-bar");
     if (isBusy) {
@@ -90,7 +99,7 @@ export function renderWatcherTopbar(w, { skipReviewReload = false } = {}) {
     } else {
       $("#live-banner-dot").classList.add("hidden");
       $("#live-banner-file").textContent = `Queue batch (${queue.length} file${queue.length === 1 ? "" : "s"})`;
-      $("#live-banner-stage").textContent = `${doneCount} processed`;
+      $("#live-banner-stage").textContent = queueOutcomeText(counts);
       if (loadProgWrap) loadProgWrap.classList.add("hidden");
     }
 
@@ -101,11 +110,26 @@ export function renderWatcherTopbar(w, { skipReviewReload = false } = {}) {
     toggleBtn.textContent = state.queueExpanded ? `Hide (${queue.length})` : `Queue (${queue.length})`;
 
     renderScanQueuePanel(queue);
+    syncQueueBanner({
+      active: true,
+      busy: isBusy || hasWaitingForModel,
+      ...activityPillStatus({ isBusy, hasWaitingForModel, queueLength: queue.length, counts }),
+    });
   } else {
-    banner.classList.add("hidden");
+    $("#live-banner-dot").classList.add("hidden");
+    $("#live-banner-file").textContent = "No active processing";
+    const lastScan = formatRelativeOrShortTime(w.last_scan_at);
+    $("#live-banner-stage").textContent =
+      `${w.is_watching ? "Watching incoming folder" : "Watcher off"}${lastScan ? ` · Last scan ${lastScan}` : ""}`;
+    $("#live-banner-progress")?.classList.add("hidden");
+    ["#stop-scan-btn", "#clear-queue-btn", "#toggle-queue-btn", "#scan-queue-panel"].forEach((sel) =>
+      $(sel).classList.add("hidden"),
+    );
+    syncQueueBanner({ active: false, busy: false, ...activityPillStatus({ queueLength: 0 }) });
   }
 
   renderActivityLog(w.activity || [], w.last_scan_at);
+  renderBannerRecentActivity(w.activity || []);
 }
 
 const QUEUE_STATUS_META = {
@@ -272,6 +296,7 @@ export async function trySampleDocument(deferOverride = false) {
     });
     state.queueExpanded = true;
     ensureFastQueuePoll();
+    openQueueBanner();
     renderWatcherTopbar(res.watcher);
     if (res.waiting_for_model) {
       toast(`Sample queued (${res.filename}) — will auto-process once model download finishes.`);
@@ -305,6 +330,7 @@ async function runManualScan(deferOverride = false) {
     const url = shouldDefer ? "/api/watcher/scan?defer_for_model=true" : "/api/watcher/scan";
     const res = await api(url, { method: "POST" });
     updateReviewBadge(Number(res.pending_reviews || 0) + Number(res.needs_check_count ?? state.lastNeedsCheckCount ?? 0));
+    openQueueBanner();
     renderWatcherTopbar(res.watcher);
     if (shouldDefer && res.waiting_for_model > 0) {
       toast(`Queued ${res.waiting_for_model} file(s) — will auto-process when model download finishes.`);
@@ -361,6 +387,7 @@ async function enqueueDroppedFiles(fileList, deferOverride = false) {
     });
     state.queueExpanded = true;
     updateReviewBadge(Number(res.pending_reviews ?? 0) + Number(res.needs_check_count ?? state.lastNeedsCheckCount ?? 0));
+    openQueueBanner();
     renderWatcherTopbar(res.watcher);
     if (!res.watcher?.is_scanning && !res.watcher?.active_file && !res.waiting_for_model) {
       if ($("#tab-vault").classList.contains("active")) loadVaultDocuments({ reason: "sync" });
@@ -407,8 +434,7 @@ export function initWatcherListeners() {
 
   $("#clear-queue-btn").addEventListener("click", async () => {
     try {
-      const banner = $("#watcher-live-banner");
-      banner.classList.add("notif-hiding");
+      closeQueueBanner();
       const w = await api("/api/watcher/clear-queue", { method: "POST" });
       setTimeout(() => {
         state.queueExpanded = false;

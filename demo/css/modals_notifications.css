@@ -158,6 +158,128 @@
   transform: translateX(18px) scale(0.97);
 }
 
+/* Permanent topbar "Activity" pill that toggles the activity banner.
+   Closed = raised ("unpressed"), open = inset ("pressed"); it never moves. */
+.status-pill-btn.activity-pill,
+.status-pill-btn.activity-pill:hover,
+.status-pill-btn.activity-pill:active {
+  transform: none;
+}
+
+.activity-pill {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--surface);
+  border-color: var(--border-strong);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12), inset 0 -1px 0 rgba(15, 23, 42, 0.06);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.status-pill-btn.activity-pill:hover {
+  background: var(--surface-alt);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16), inset 0 -1px 0 rgba(15, 23, 42, 0.06);
+}
+
+.activity-pill.is-open,
+.status-pill-btn.activity-pill.is-open:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary-soft-border);
+  color: var(--primary-soft-text);
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.2), inset 0 0 0 1px rgba(15, 23, 42, 0.04);
+}
+
+.activity-pill-chevron {
+  opacity: 0.7;
+  transition: transform 0.2s ease;
+}
+
+.activity-pill.is-open .activity-pill-chevron {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
+/* Dot: outcome of the last batch, or a primary pulse while working. */
+.activity-pill.tone-ok .dot { background: var(--success); }
+.activity-pill.tone-warn .dot { background: var(--warn); }
+.activity-pill.tone-danger .dot { background: var(--danger); }
+
+.activity-pill.is-busy .dot {
+  background: var(--primary);
+  animation: pulseGlow 1.3s ease-in-out infinite;
+}
+
+/* Idle banner: recent activity list (hidden while a queue is active). */
+.macos-notif:not(.is-idle) .banner-recent {
+  display: none;
+}
+
+.banner-recent {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.banner-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.banner-recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.banner-recent-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.banner-recent-row:hover,
+.banner-recent-row:focus-visible {
+  background: var(--surface-alt);
+}
+
+.banner-recent-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.banner-recent-time {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.banner-recent-empty {
+  font-size: 12.5px;
+  padding: 4px 8px;
+}
+
 .macos-notif-head {
   display: flex;
   align-items: center;

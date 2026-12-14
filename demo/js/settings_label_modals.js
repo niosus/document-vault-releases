@@ -21,10 +21,9 @@ export function openRenameLabelModal(oldLabel) {
         <span>New Label Path <small class="muted">(enter an existing label to merge, or a new path like Housing/Utilities)</small></span>
         <input id="rename-label-input" type="text" value="${esc(oldLabel)}" />
       </label>
-      <label class="checkbox-field" style="font-size:12.5px;">
-        <input id="rename-label-relocate-cb" type="checkbox" checked />
-        <span>Also move matching filed documents in the Vault to the new folder</span>
-      </label>
+      <p class="muted" style="margin:0;font-size:12.5px;">
+        Filed documents under this label move to the new folder in the Vault.
+      </p>
       <div class="modal-footer-actions">
         <button id="rename-label-cancel" type="button" class="btn btn-secondary">Cancel</button>
         <button id="rename-label-save" type="button" class="btn btn-primary">Rename / Merge</button>
@@ -48,7 +47,6 @@ export function openRenameLabelModal(oldLabel) {
         body: JSON.stringify({
           old_label: oldLabel,
           new_label: nextVal,
-          relocate_files: Boolean($("#rename-label-relocate-cb")?.checked),
         }),
       });
       toast(`Renamed "${formatLabelDisplay(oldLabel)}" → "${formatLabelDisplay(res.new_label)}" (${res.moved_count} moved)`);
@@ -81,14 +79,13 @@ export async function deleteCategoryPath(cat, { onAfterDelete } = {}) {
   const hasRules = (state.settings.filing_rules || []).some(
     (r) => String(r.target_label || "").toLowerCase() === catLower || String(r.target_label || "").toLowerCase().startsWith(catPrefix)
   );
-  const executeDelete = async (relocateFiles = true) => {
+  const executeDelete = async () => {
     const res = await api("/api/labels/delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         label: cat,
         reassign_to: "Other",
-        relocate_files: relocateFiles,
       }),
     });
     state.settings.categories = res.categories || ["Other"];
@@ -120,7 +117,7 @@ export async function deleteCategoryPath(cat, { onAfterDelete } = {}) {
     `,
     onConfirm: async () => {
       try {
-        await executeDelete(true);
+        await executeDelete();
         return true;
       } catch (err) {
         toast(err.message, true);

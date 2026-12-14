@@ -87,7 +87,7 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
         <div class="action-buttons" style="justify-content:flex-end;">
           ${backBtnHtml}
           <a id="preview-open-tab-link" class="btn btn-secondary btn-sm" href="${esc(fileUrl)}" target="_blank" rel="noopener">Open in New Tab</a>
-          <a id="preview-download-link" class="btn btn-secondary btn-sm" href="${esc(fileUrl)}?download=1">Download</a>
+          <a id="preview-download-link" class="btn btn-secondary btn-sm" href="${esc(fileUrl)}?download=1&amp;v=${fileVersion}">Download</a>
         </div>
       </div>
     </div>
@@ -279,15 +279,16 @@ export function openFullFilePreview(fileUrl, title, filename, options = {}) {
     if (!frameWrap) return;
     if (!docId && isPdf) {
       disconnectScrollResources();
-      frameWrap.innerHTML = `<iframe class="pdf-viewer-frame" src="${esc(fileUrl)}" title="PDF Preview"></iframe>`;
+      // Cache-buster: id-addressed file URLs can point at a different file than an earlier visit.
+      frameWrap.innerHTML = `<iframe class="pdf-viewer-frame" src="${esc(`${fileUrl}?v=${fileVersion}`)}" title="PDF Preview"></iframe>`;
     } else if (useScrollPages || (docId && pageCount > 1)) {
       renderScrollViewer();
     } else {
       disconnectScrollResources();
-      const imgUrl = docId ? `${fileUrl}?v=${fileVersion}` : fileUrl;
+      const imgUrl = `${fileUrl}?v=${fileVersion}`;
       frameWrap.innerHTML = `<img class="image-viewer-full" src="${esc(imgUrl)}" alt="Document preview" />`;
     }
-    if (openTabLink && docId) {
+    if (openTabLink) {
       openTabLink.href = `${fileUrl}?v=${fileVersion}`;
     }
   }

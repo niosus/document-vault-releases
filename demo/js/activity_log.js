@@ -1,6 +1,7 @@
 /** Recent activity feed rendering and filter pills. */
 
 import { closeDrawerAnimated, openDrawerAnimated, renderClassificationTracePanel } from "./classification_trace.js";
+import { closeQueueBanner } from "./queue_banner.js";
 import { $, state } from "./state.js";
 import { navigateToVaultDocument, switchTab } from "./tabs.js";
 import {
@@ -262,4 +263,54 @@ export function renderActivityLog(items, lastScanAt) {
 
 export function initActivityLogListeners() {
   // Activity feed filter pills removed; all activity items render directly.
+}
+
+const BANNER_RECENT_LIMIT = 5;
+let lastBannerRecentKey = "";
+
+/** Compact "recent activity" list shown in the idle Activity banner. */
+export function renderBannerRecentActivity(items) {
+  const listEl = $("#banner-recent-list");
+  if (!listEl) return;
+  const recent = (items || []).slice(0, BANNER_RECENT_LIMIT);
+  const rows = recent.map((entry) => {
+    const meta = ACTIVITY_KIND_META[entry.kind] || (entry.kind === "reclassified"
+      ? { label: "Reclassified", cls: "tag-info" }
+      : { label: entry.kind || "Event", cls: "" });
+    const isFiled = entry.kind === "filed" || entry.kind === "reclassified";
+    const filed = isFiled ? extractFiledMeta(entry) : null;
+    const title = filed ? filed.title : entry.filename || entry.message || "Activity";
+    return { entry, meta, filed, title, time: formatRelativeOrShortTime(entry.timestamp) };
+  });
+  const key = JSON.stringify(rows.map((r) => [r.entry.timestamp, r.entry.kind, r.title, r.time]));
+  if (key === lastBannerRecentKey) return;
+  lastBannerRecentKey = key;
+
+  if (!rows.length) {
+    listEl.innerHTML = `<li class="banner-recent-empty muted">No recent activity yet.</li>`;
+    return;
+  }
+  listEl.innerHTML = "";
+  rows.forEach(({ entry, meta, filed, title, time }) => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <button type="button" class="banner-recent-row" title="${filed?.relPath ? esc(filed.relPath) : "Open Activity & Review"}">
+        <span class="tag ${meta.cls}">${esc(meta.label)}</span>
+        <span class="banner-recent-title">${esc(title)}</span>
+        <span class="banner-recent-time">${esc(time)}</span>
+      </button>`;
+    li.querySelector("button").addEventListener("click", () => {
+      closeQueueBanner();
+      if (filed && (entry.document_id || filed.relPath)) {
+        navigateToVaultDocument({
+          documentId: entry.document_id || null,
+          category: filed.category,
+          vaultRelPath: filed.relPath,
+        });
+      } else {
+        switchTab("review");
+      }
+    });
+    listEl.appendChild(li);
+  });
 }
