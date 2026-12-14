@@ -1,24 +1,37 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T23:34:50Z",
+  "generated_at": "2026-12-14T15:42:27Z",
   "repo": "niosus/document-vault-releases",
   "releases_url": "https://github.com/niosus/document-vault-releases/releases",
   "appcast_url": "https://document-vault.app/appcast.xml",
   "latest": {
-    "version": "0.4.1",
-    "tag": "v0.4.1",
-    "title": "Document Vault v0.4.1",
+    "version": "0.4.7",
+    "tag": "v0.4.7",
+    "title": "Document Vault v0.4.7",
     "prerelease": false,
     "signed": true,
-    "published_at": "2026-12-12T23:34:25Z",
-    "dmg_name": "Document-Vault-0.4.1-arm64.dmg",
-    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.4.1/Document-Vault-0.4.1-arm64.dmg",
-    "size_bytes": 378324327,
-    "notes": "Document Vault v0.4.1 fixes the topbar vision model popover when a model is active in memory and updates licensing and website copy to reflect lifetime updates.\n\n### Fixes & Licensing Polish\n- **Topbar vision model popover**: Fixed a bug where clicking the status pill while a model was loaded in unified memory opened a blank popover instead of showing model status, memory unload countdown, and quick actions.\n- **Lifetime updates & clearer plan copy**: Starter and Personal licenses now include all future updates, paired with simpler Business contact wording and cleaner local-currency messaging in the upgrade modal and on `document-vault.app`.\n- **Interactive demo polish**: Stopped simulated scans cleanly once the pending counter reaches zero and refined layout and release metadata on the product website.",
-    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.4.1"
+    "published_at": "2026-12-14T15:42:12Z",
+    "dmg_name": "Document-Vault-0.4.7-arm64.dmg",
+    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.4.7/Document-Vault-0.4.7-arm64.dmg",
+    "size_bytes": 379958079,
+    "notes": "Document Vault v0.4.7 hardens the local server against other websites, makes renames, label changes and batch moves reliable, and adds an always-visible Activity pill and in-app update reminders.\n\n### Security\n- **Other websites can no longer reach your vault**: The local server now refuses requests from other sites open in your browser, closing paths that could have let a malicious page read your documents or drop files into Incoming. Only Document Vault's own page can talk to it.\n- **Safer folder picker fallback**: The backup folder picker no longer builds its AppleScript from the dialog text, closing a way to run arbitrary commands.\n\n### Labels, File Names & Moves\n- **Label renames and deletes now stick**: Renaming or removing a label always moves its documents to the new folder (or to Other), so the old label no longer comes back after a re-scan.\n- **Stable file names on re-save**: Saving a document like `Invoice (2).pdf` without changes no longer flips it between `(2)` and `(3)`.\n- **Capitalization changes apply on disk**: Changing only the case of a title or label (`finance` \u2192 `Finance`) now renames the file or folder itself, and documents are no longer listed twice after a folder's case changes.\n- **Exact label filters**: Filtering by a label shows exactly the documents counted next to it in the sidebar, without pulling in same-named sublabels.\n- **Reliable batch Move / Tag and delete**: Moving or deleting several documents no longer shows a \"loadVaultDocuments is not defined\" error, drop or duplicate documents in synced cloud folders, or freeze the app. If a move fails, the message names the document and the reason.\n\n### Activity & Review\n- **Permanent Activity pill**: The topbar always shows an Activity pill that opens the activity panel, with a colored summary of the last batch (\"12 done\", \"3 to review\", \"11 stopped\").\n- **Recent activity at a glance**: When nothing is processing, the panel shows the watcher status, last scan time and your five most recent events, and it closes when you click elsewhere.\n- **Honest batch results**: Finished batches report stopped and failed files separately instead of counting them as processed.\n- **Review preview shows the right document**: Opening the preview of a scan waiting for review no longer shows a different, previously cached document.\n\n### Updates\n- **Gentle update reminders**: When a new version is available, a blue dot appears on the menu bar icon, the menu shows \"Update Available\", and an \"Update\" pill appears next to the version in the app. Update windows now open in front of other windows.",
+    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.4.7"
   },
   "prerelease": null,
   "history": [
+    {
+      "version": "0.4.7",
+      "tag": "v0.4.7",
+      "title": "Document Vault v0.4.7",
+      "prerelease": false,
+      "signed": true,
+      "published_at": "2026-12-14T15:42:12Z",
+      "dmg_name": "Document-Vault-0.4.7-arm64.dmg",
+      "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.4.7/Document-Vault-0.4.7-arm64.dmg",
+      "size_bytes": 379958079,
+      "notes": "Document Vault v0.4.7 hardens the local server against other websites, makes renames, label changes and batch moves reliable, and adds an always-visible Activity pill and in-app update reminders.\n\n### Security\n- **Other websites can no longer reach your vault**: The local server now refuses requests from other sites open in your browser, closing paths that could have let a malicious page read your documents or drop files into Incoming. Only Document Vault's own page can talk to it.\n- **Safer folder picker fallback**: The backup folder picker no longer builds its AppleScript from the dialog text, closing a way to run arbitrary commands.\n\n### Labels, File Names & Moves\n- **Label renames and deletes now stick**: Renaming or removing a label always moves its documents to the new folder (or to Other), so the old label no longer comes back after a re-scan.\n- **Stable file names on re-save**: Saving a document like `Invoice (2).pdf` without changes no longer flips it between `(2)` and `(3)`.\n- **Capitalization changes apply on disk**: Changing only the case of a title or label (`finance` \u2192 `Finance`) now renames the file or folder itself, and documents are no longer listed twice after a folder's case changes.\n- **Exact label filters**: Filtering by a label shows exactly the documents counted next to it in the sidebar, without pulling in same-named sublabels.\n- **Reliable batch Move / Tag and delete**: Moving or deleting several documents no longer shows a \"loadVaultDocuments is not defined\" error, drop or duplicate documents in synced cloud folders, or freeze the app. If a move fails, the message names the document and the reason.\n\n### Activity & Review\n- **Permanent Activity pill**: The topbar always shows an Activity pill that opens the activity panel, with a colored summary of the last batch (\"12 done\", \"3 to review\", \"11 stopped\").\n- **Recent activity at a glance**: When nothing is processing, the panel shows the watcher status, last scan time and your five most recent events, and it closes when you click elsewhere.\n- **Honest batch results**: Finished batches report stopped and failed files separately instead of counting them as processed.\n- **Review preview shows the right document**: Opening the preview of a scan waiting for review no longer shows a different, previously cached document.\n\n### Updates\n- **Gentle update reminders**: When a new version is available, a blue dot appears on the menu bar icon, the menu shows \"Update Available\", and an \"Update\" pill appears next to the version in the app. Update windows now open in front of other windows.",
+      "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.4.7"
+    },
     {
       "version": "0.4.1",
       "tag": "v0.4.1",
