@@ -12,6 +12,19 @@
   <meta name="releases-json-fallback" content="https://document-vault.app/latest.json" />
   <meta name="releases-repo" content="niosus/document-vault-releases" />
   <link rel="canonical" href="https://document-vault.app/features.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Document Vault" />
+  <meta property="og:title" content="Every feature, up close — Document Vault" />
+  <meta property="og:description" content="See every Document Vault feature in short clips from the real app: auto-filing, the review queue, date checks, search, labels, page rotation and batch moves." />
+  <meta property="og:url" content="https://document-vault.app/features.html" />
+  <meta property="og:image" content="https://document-vault.app/assets/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Document Vault — Local AI Document Organizer for macOS" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Every feature, up close — Document Vault" />
+  <meta name="twitter:description" content="See every Document Vault feature in short clips from the real app: auto-filing, the review queue, date checks, search, labels, page rotation and batch moves." />
+  <meta name="twitter:image" content="https://document-vault.app/assets/og-card.png" />
 
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16x16.png" />
@@ -47,9 +60,10 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="./#tour">Tour</a>
+        <a href="./">Tour</a>
         <a href="./features.html" aria-current="page">Features</a>
         <a href="./#pricing">Pricing</a>
+        <a href="./#faq">FAQ</a>
         <a href="./#releases">Releases</a>
       </nav>
 
@@ -90,23 +104,23 @@
         <div class="features-layout">
           <nav class="features-index" aria-label="Features on this page">
             <ol>
-            <li><a href="#drop"><span class="features-index-num">01</span>Drop &amp; file</a></li>
+            <li><a href="#drop"><span class="features-index-num">01</span>Auto-filing</a></li>
             <li><a href="#reasoning"><span class="features-index-num">02</span>AI reasoning</a></li>
-            <li><a href="#search"><span class="features-index-num">03</span>Search</a></li>
-            <li><a href="#rotate"><span class="features-index-num">04</span>Viewer</a></li>
-            <li><a href="#rules"><span class="features-index-num">05</span>Rules</a></li>
+            <li><a href="#search"><span class="features-index-num">03</span>Instant search</a></li>
+            <li><a href="#rotate"><span class="features-index-num">04</span>Page rotation</a></li>
+            <li><a href="#rules"><span class="features-index-num">05</span>Filing rules</a></li>
             <li><a href="#review"><span class="features-index-num">06</span>Review queue</a></li>
-            <li><a href="#needs-check"><span class="features-index-num">07</span>Needs check</a></li>
-            <li><a href="#label-rename"><span class="features-index-num">08</span>Labels are folders</a></li>
-            <li><a href="#batch-move"><span class="features-index-num">09</span>Batch actions</a></li>
+            <li><a href="#needs-check"><span class="features-index-num">07</span>Date verification</a></li>
+            <li><a href="#label-rename"><span class="features-index-num">08</span>Folder sync</a></li>
+            <li><a href="#batch-move"><span class="features-index-num">09</span>Bulk organizing</a></li>
             </ol>
           </nav>
 
           <div class="features-chapters">
           <section id="drop" class="feature-chapter" data-chapter="drop">
-            <p class="tour-step-kicker"><span class="tour-step-num">01</span> Drop &amp; file</p>
-            <h2>Drop a scan. It files itself.</h2>
-            <p class="feature-chapter-lede">Drag PDFs or photos onto the window. The on-device model reads the page, finds the date, picks a clean title and a nested label like Home › Utilities, and files it. The same folders are right there in Finder.</p>
+            <p class="tour-step-kicker"><span class="tour-step-num">01</span> Auto-filing</p>
+            <h2>Drop a scan. The app files it.</h2>
+            <p class="feature-chapter-lede">Drag PDFs or photos onto the window. The on-device model reads the page, finds the date, picks a clean title and a nested label like Home › Utilities, and files the document. The same folders are right there in Finder.</p>
             <div class="app-window">
               <div class="win-chrome">
                 <div class="win-dots" aria-hidden="true">
@@ -115,7 +129,10 @@
                   <span class="dot-green"></span>
                 </div>
                 <div class="win-title">Document Vault</div>
-                <div class="win-controls"></div>
+                <div class="win-controls">
+                  <button class="win-ctrl-btn" type="button" data-reel-action="pause" aria-pressed="false" title="Pause clip">Pause</button>
+                  <button class="win-ctrl-btn" type="button" data-reel-action="replay" title="Play the clip from the start">Replay</button>
+                </div>
               </div>
               <div class="reel" data-reel="drop" role="img" aria-label="A scan dropped onto the window is read on your Mac and filed with a clean name.">
                 <img class="reel-poster" src="./assets/showreel/drop/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
@@ -124,8 +141,8 @@
           </section>
           <section id="reasoning" class="feature-chapter" data-chapter="reasoning">
             <p class="tour-step-kicker"><span class="tour-step-num">02</span> AI reasoning</p>
-            <h2>See why it filed it there.</h2>
-            <p class="feature-chapter-lede">Every document keeps its AI Reasoning across preview, edit, and review: the date it read, the page it found it on, the pages it scanned, and why it picked the label.</p>
+            <h2>See why the AI chose that folder.</h2>
+            <p class="feature-chapter-lede">Every document keeps its AI Reasoning across preview, edit, and review: the date the model read, the page it came from, the pages scanned, and why the AI picked that label.</p>
             <div class="app-window">
               <div class="win-chrome">
                 <div class="win-dots" aria-hidden="true">
@@ -134,7 +151,10 @@
                   <span class="dot-green"></span>
                 </div>
                 <div class="win-title">Document Vault</div>
-                <div class="win-controls"></div>
+                <div class="win-controls">
+                  <button class="win-ctrl-btn" type="button" data-reel-action="pause" aria-pressed="false" title="Pause clip">Pause</button>
+                  <button class="win-ctrl-btn" type="button" data-reel-action="replay" title="Play the clip from the start">Replay</button>
+                </div>
               </div>
               <div class="reel" data-reel="reasoning" role="img" aria-label="A filed water bill is opened and its AI Reasoning shows the date evidence, the page it came from and why it chose Home › Utilities.">
                 <img class="reel-poster" src="./assets/showreel/reasoning/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
@@ -142,9 +162,9 @@
             </div>
           </section>
           <section id="search" class="feature-chapter" data-chapter="search">
-            <p class="tour-step-kicker"><span class="tour-step-num">03</span> Search</p>
+            <p class="tour-step-kicker"><span class="tour-step-num">03</span> Instant search</p>
             <h2>Find any page in seconds.</h2>
-            <p class="feature-chapter-lede">Search titles and the text on every page, then narrow by label. Indexed locally on your Mac, it ignores accents and forgives typos.</p>
+            <p class="feature-chapter-lede">Search titles and the text on every page, then narrow by label. Indexed locally on your Mac, search ignores accents and forgives typos.</p>
             <div class="app-window">
               <div class="win-chrome">
                 <div class="win-dots" aria-hidden="true">
@@ -153,7 +173,10 @@
                   <span class="dot-green"></span>
                 </div>
                 <div class="win-title">Document Vault</div>
-                <div class="win-controls"></div>
+                <div class="win-controls">
+                  <button class="win-ctrl-btn" type="button" data-reel-action="pause" aria-pressed="false" title="Pause clip">Pause</button>
+                  <button class="win-ctrl-btn" type="button" data-reel-action="replay" title="Play the clip from the start">Replay</button>
+                </div>
               </div>
               <div class="reel" data-reel="search" role="img" aria-label="Searching the vault, then narrowing the results to one label.">
                 <img class="reel-poster" src="./assets/showreel/search/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
@@ -161,9 +184,9 @@
             </div>
           </section>
           <section id="rotate" class="feature-chapter" data-chapter="rotate">
-            <p class="tour-step-kicker"><span class="tour-step-num">04</span> Viewer</p>
-            <h2>Sideways scan? Turn it once.</h2>
-            <p class="feature-chapter-lede">Rotate a page in the viewer and the PDF on disk is fixed too, so it opens upright everywhere.</p>
+            <p class="tour-step-kicker"><span class="tour-step-num">04</span> Page rotation</p>
+            <h2>Sideways scan? Turn it!</h2>
+            <p class="feature-chapter-lede">Rotate a page in the viewer and the PDF on disk is updated too, so the file opens upright everywhere.</p>
             <div class="app-window">
               <div class="win-chrome">
                 <div class="win-dots" aria-hidden="true">
@@ -172,7 +195,10 @@
                   <span class="dot-green"></span>
                 </div>
                 <div class="win-title">Document Vault</div>
-                <div class="win-controls"></div>
+                <div class="win-controls">
+                  <button class="win-ctrl-btn" type="button" data-reel-action="pause" aria-pressed="false" title="Pause clip">Pause</button>
+                  <button class="win-ctrl-btn" type="button" data-reel-action="replay" title="Play the clip from the start">Replay</button>
+                </div>
               </div>
               <div class="reel" data-reel="rotate" role="img" aria-label="A sideways receipt is turned upright in the viewer.">
                 <img class="reel-poster" src="./assets/showreel/rotate/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
@@ -180,9 +206,9 @@
             </div>
           </section>
           <section id="rules" class="feature-chapter" data-chapter="rules">
-            <p class="tour-step-kicker"><span class="tour-step-num">05</span> Rules</p>
-            <h2>Correct it once. It remembers.</h2>
-            <p class="feature-chapter-lede">When the model files something where you wouldn't, move it and describe the rule in your own words. The model follows your filing rules from then on, and you can edit them any time in Settings.</p>
+            <p class="tour-step-kicker"><span class="tour-step-num">05</span> Filing rules</p>
+            <h2>Correct a filing once. The app remembers.</h2>
+            <p class="feature-chapter-lede">When the AI files a document where you wouldn't, move it and describe a rule in your own words. The app applies your filing rules from then on, and you can edit them any time in Settings.</p>
             <div class="app-window">
               <div class="win-chrome">
                 <div class="win-dots" aria-hidden="true">
@@ -191,7 +217,10 @@
                   <span class="dot-green"></span>
                 </div>
                 <div class="win-title">Document Vault</div>
-                <div class="win-controls"></div>
+                <div class="win-controls">
+                  <button class="win-ctrl-btn" type="button" data-reel-action="pause" aria-pressed="false" title="Pause clip">Pause</button>
+                  <button class="win-ctrl-btn" type="button" data-reel-action="replay" title="Play the clip from the start">Replay</button>
+                </div>
               </div>
               <div class="reel" data-reel="rules" role="img" aria-label="A misfiled phone bill is moved to Home › Utilities and saved as a filing rule.">
                 <img class="reel-poster" src="./assets/showreel/rules/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
@@ -200,8 +229,8 @@
           </section>
           <section id="review" class="feature-chapter" data-chapter="review">
             <p class="tour-step-kicker"><span class="tour-step-num">06</span> Review queue</p>
-            <h2>Unsure? It asks before it files.</h2>
-            <p class="feature-chapter-lede">When the model isn't confident, the document waits for you instead of landing in the wrong folder. Fix what it got wrong, approve, and it's filed.</p>
+            <h2>Unsure? The app asks before filing.</h2>
+            <p class="feature-chapter-lede">When the model isn't confident, the document waits for you instead of landing in the wrong folder. Fix any detail, approve, and the app files it.</p>
             <div class="app-window">
               <div class="win-chrome">
                 <div class="win-dots" aria-hidden="true">
@@ -210,7 +239,10 @@
                   <span class="dot-green"></span>
                 </div>
                 <div class="win-title">Document Vault</div>
-                <div class="win-controls"></div>
+                <div class="win-controls">
+                  <button class="win-ctrl-btn" type="button" data-reel-action="pause" aria-pressed="false" title="Pause clip">Pause</button>
+                  <button class="win-ctrl-btn" type="button" data-reel-action="replay" title="Play the clip from the start">Replay</button>
+                </div>
               </div>
               <div class="reel" data-reel="review" role="img" aria-label="A low-confidence scan is retitled and approved, then appears in its folder.">
                 <img class="reel-poster" src="./assets/showreel/review/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
@@ -218,9 +250,9 @@
             </div>
           </section>
           <section id="needs-check" class="feature-chapter" data-chapter="needs-check">
-            <p class="tour-step-kicker"><span class="tour-step-num">07</span> Needs check</p>
-            <h2>Dates it can't confirm get flagged.</h2>
-            <p class="feature-chapter-lede">If a date isn't clearly printed on the page, the document is marked Check Date. Correct it once and the file is renamed and moved to match.</p>
+            <p class="tour-step-kicker"><span class="tour-step-num">07</span> Date verification</p>
+            <h2>Dates the AI can't confirm get flagged.</h2>
+            <p class="feature-chapter-lede">If a date isn't clearly printed on the page, the app marks the document Check Date. Fix the date once and the file is renamed and moved to match.</p>
             <div class="app-window">
               <div class="win-chrome">
                 <div class="win-dots" aria-hidden="true">
@@ -229,7 +261,10 @@
                   <span class="dot-green"></span>
                 </div>
                 <div class="win-title">Document Vault</div>
-                <div class="win-controls"></div>
+                <div class="win-controls">
+                  <button class="win-ctrl-btn" type="button" data-reel-action="pause" aria-pressed="false" title="Pause clip">Pause</button>
+                  <button class="win-ctrl-btn" type="button" data-reel-action="replay" title="Play the clip from the start">Replay</button>
+                </div>
               </div>
               <div class="reel" data-reel="needs-check" role="img" aria-label="A receipt filed with day and month swapped is corrected and verified.">
                 <img class="reel-poster" src="./assets/showreel/needs-check/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
@@ -237,9 +272,9 @@
             </div>
           </section>
           <section id="label-rename" class="feature-chapter" data-chapter="label-rename">
-            <p class="tour-step-kicker"><span class="tour-step-num">08</span> Labels are folders</p>
+            <p class="tour-step-kicker"><span class="tour-step-num">08</span> Folder sync</p>
             <h2>Rename a label. The folders follow.</h2>
-            <p class="feature-chapter-lede">Labels are plain Finder folders. Rename Work/Receipts to Work/Travel and every document under it moves along.</p>
+            <p class="feature-chapter-lede">Labels are plain Finder folders. Rename Work/Receipts to Work/Travel and every document inside moves along.</p>
             <div class="app-window">
               <div class="win-chrome">
                 <div class="win-dots" aria-hidden="true">
@@ -248,7 +283,10 @@
                   <span class="dot-green"></span>
                 </div>
                 <div class="win-title">Document Vault</div>
-                <div class="win-controls"></div>
+                <div class="win-controls">
+                  <button class="win-ctrl-btn" type="button" data-reel-action="pause" aria-pressed="false" title="Pause clip">Pause</button>
+                  <button class="win-ctrl-btn" type="button" data-reel-action="replay" title="Play the clip from the start">Replay</button>
+                </div>
               </div>
               <div class="reel" data-reel="label-rename" role="img" aria-label="Renaming a label moves its documents into the new folder.">
                 <img class="reel-poster" src="./assets/showreel/label-rename/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
@@ -256,8 +294,8 @@
             </div>
           </section>
           <section id="batch-move" class="feature-chapter" data-chapter="batch-move">
-            <p class="tour-step-kicker"><span class="tour-step-num">09</span> Batch actions</p>
-            <h2>Reorganise in bulk.</h2>
+            <p class="tour-step-kicker"><span class="tour-step-num">09</span> Bulk organizing</p>
+            <h2>Reorganize in bulk.</h2>
             <p class="feature-chapter-lede">Select several documents and move them to an existing label or a brand-new one in a single step.</p>
             <div class="app-window">
               <div class="win-chrome">
@@ -267,7 +305,10 @@
                   <span class="dot-green"></span>
                 </div>
                 <div class="win-title">Document Vault</div>
-                <div class="win-controls"></div>
+                <div class="win-controls">
+                  <button class="win-ctrl-btn" type="button" data-reel-action="pause" aria-pressed="false" title="Pause clip">Pause</button>
+                  <button class="win-ctrl-btn" type="button" data-reel-action="replay" title="Play the clip from the start">Replay</button>
+                </div>
               </div>
               <div class="reel" data-reel="batch-move" role="img" aria-label="Two bills are selected and moved to a new label together.">
                 <img class="reel-poster" src="./assets/showreel/batch-move/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
@@ -279,7 +320,7 @@
 
         <div class="tour-cta">
           <h3>Your paper pile, sorted on your Mac.</h3>
-          <p>Try it free on up to 30 documents. No account, no uploads.</p>
+          <p>Try Document Vault free on up to 30 documents. No account, no uploads.</p>
           <div class="tour-cta-actions">
             <a
               id="btn-tour-download"
@@ -306,13 +347,19 @@
     <div class="container footer-inner">
       <div>Document Vault · Local AI Document Organizer for macOS</div>
       <div class="footer-links">
-        <a href="./#tour">Tour</a>
+        <a href="./">Tour</a>
         <a href="./features.html">Features</a>
         <a href="./#pricing">Pricing</a>
+        <a href="./#faq">FAQ</a>
         <a href="./#releases">Releases</a>
         <a id="footer-support-link" href="mailto:support@document-vault.app?subject=Document%20Vault%20Support">Support</a>
         <a id="footer-releases-link" href="https://github.com/niosus/document-vault-releases/releases" target="_blank" rel="noopener">GitHub</a>
       </div>
+    </div>
+    <div class="container">
+      <p class="footer-disclaimer">
+        Document Vault is designed to keep your files safe in standard Finder folders, but we recommend keeping regular backups (such as Time Machine). Like any file-management software, Document Vault is provided as-is and we cannot accept liability for data loss.
+      </p>
     </div>
     <div class="container footer-origin">
       <span class="swiss-badge" title="Engineered in Switzerland">

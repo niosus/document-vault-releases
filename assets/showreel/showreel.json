@@ -17,9 +17,9 @@
           "hold_ms": 2200,
           "focus": {
             "x": 3.28,
-            "y": 39.13,
+            "y": 32.13,
             "w": 92.27,
-            "h": 60.87
+            "h": 61.51
           }
         },
         {
@@ -31,14 +31,14 @@
           "hold_ms": 2600,
           "focus": {
             "x": 61.56,
-            "y": 14.62,
+            "y": 7.62,
             "w": 38.44,
             "h": 34.06
           },
           "caption": "Read on your Mac. Nothing is uploaded",
           "point": {
             "x": 63.75,
-            "y": 18.12,
+            "y": 11.12,
             "w": 34.38,
             "h": 27.06
           }
@@ -48,14 +48,14 @@
           "hold_ms": 4200,
           "focus": {
             "x": 3.28,
-            "y": 50.01,
+            "y": 43.01,
             "w": 33.23,
-            "h": 49.99
+            "h": 50.64
           },
           "caption": "Filed under Home \u203a Utilities, dated and titled",
           "point": {
             "x": 5.47,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
@@ -78,7 +78,7 @@
           }
         }
       ],
-      "rev": "76c8fa90e6ef"
+      "rev": "512f3eaf3e64"
     },
     "reasoning": {
       "viewport": [
@@ -95,21 +95,21 @@
           "hold_ms": 3000,
           "action": "click",
           "target": {
-            "x": 12.8,
-            "y": 91.77,
-            "w": 6.98,
+            "x": 6.64,
+            "y": 84.77,
+            "w": 5.53,
             "h": 3.5
           },
           "focus": {
             "x": 3.28,
-            "y": 50.01,
+            "y": 43.01,
             "w": 33.23,
-            "h": 49.99
+            "h": 50.64
           },
           "caption": "Every filing decision comes with its reasons",
           "point": {
             "x": 5.47,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
@@ -119,32 +119,32 @@
           "hold_ms": 2600,
           "action": "click",
           "target": {
-            "x": 39.53,
-            "y": 54.5,
-            "w": 42.81,
-            "h": 5.38
+            "x": 51.63,
+            "y": 15.0,
+            "w": 7.09,
+            "h": 2.75
           },
           "focus": {
-            "x": 37.34,
-            "y": 45.76,
-            "w": 47.19,
-            "h": 17.61
+            "x": 15.39,
+            "y": 9.88,
+            "w": 69.22,
+            "h": 90.12
           }
         },
         {
           "file": "03.webp",
           "hold_ms": 4000,
           "focus": {
-            "x": 38.28,
-            "y": 45.38,
-            "w": 45.31,
+            "x": 16.41,
+            "y": 34.93,
+            "w": 67.19,
             "h": 14.22
           },
-          "caption": "The date it read, and the page it found it on",
+          "caption": "The date the AI read, and the page it came from",
           "point": {
-            "x": 40.47,
-            "y": 52.38,
-            "w": 40.94,
+            "x": 18.59,
+            "y": 41.93,
+            "w": 62.81,
             "h": 3.72
           }
         },
@@ -152,21 +152,21 @@
           "file": "04.webp",
           "hold_ms": 4400,
           "focus": {
-            "x": 38.28,
-            "y": 53.85,
-            "w": 45.31,
-            "h": 11.53
+            "x": 16.41,
+            "y": 43.4,
+            "w": 67.19,
+            "h": 9.27
           },
           "caption": "Why this label, in plain words",
           "point": {
-            "x": 40.47,
-            "y": 57.35,
-            "w": 40.94,
-            "h": 4.53
+            "x": 18.59,
+            "y": 46.9,
+            "w": 62.81,
+            "h": 2.27
           }
         }
       ],
-      "rev": "0ea1f41a4511"
+      "rev": "75a5a0fe226d"
     },
     "search": {
       "viewport": [
@@ -184,19 +184,19 @@
           "action": "type",
           "target": {
             "x": 5.47,
-            "y": 34.26,
+            "y": 27.26,
             "w": 18.75,
             "h": 4.75
           },
           "focus": {
             "x": 3.28,
-            "y": 30.76,
+            "y": 23.76,
             "w": 23.12,
             "h": 11.75
           },
           "typed": {
             "x": 8.2,
-            "y": 35.38,
+            "y": 28.38,
             "w": 4.73,
             "h": 2.5,
             "chars": 9,
@@ -208,14 +208,14 @@
           "hold_ms": 3000,
           "focus": {
             "x": 3.28,
-            "y": 30.76,
+            "y": 23.76,
             "w": 63.33,
-            "h": 69.24
+            "h": 69.89
           },
-          "caption": "Both Northwind bills, instantly",
+          "caption": "Instant results across titles and page text",
           "point": {
             "x": 5.47,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
@@ -226,13 +226,13 @@
           "action": "click",
           "target": {
             "x": 5.47,
-            "y": 34.26,
+            "y": 27.26,
             "w": 18.75,
             "h": 4.75
           },
           "focus": {
             "x": 3.28,
-            "y": 30.76,
+            "y": 23.76,
             "w": 23.12,
             "h": 11.75
           }
@@ -242,13 +242,13 @@
           "hold_ms": 900,
           "focus": {
             "x": 3.28,
-            "y": 30.76,
+            "y": 23.76,
             "w": 23.12,
             "h": 11.75
           },
           "typed": {
             "x": 8.2,
-            "y": 35.38,
+            "y": 28.38,
             "w": 3.32,
             "h": 2.5,
             "chars": 7,
@@ -261,13 +261,13 @@
           "action": "click",
           "target": {
             "x": 33.64,
-            "y": 42.63,
+            "y": 35.63,
             "w": 7.34,
             "h": 3.25
           },
           "focus": {
             "x": 3.28,
-            "y": 30.76,
+            "y": 23.76,
             "w": 39.89,
             "h": 18.62
           }
@@ -277,20 +277,20 @@
           "hold_ms": 3600,
           "focus": {
             "x": 3.28,
-            "y": 39.01,
+            "y": 32.01,
             "w": 63.33,
-            "h": 60.99
+            "h": 61.64
           },
-          "caption": "Or search for what it is, then narrow by label",
+          "caption": "Or search by document type, then narrow by label",
           "point": {
             "x": 33.64,
-            "y": 42.51,
+            "y": 35.51,
             "w": 7.34,
             "h": 3.25
           }
         }
       ],
-      "rev": "8baa19f8a37a"
+      "rev": "623d00741aa9"
     },
     "rotate": {
       "viewport": [
@@ -308,20 +308,20 @@
           "action": "click",
           "target": {
             "x": 6.64,
-            "y": 91.77,
+            "y": 84.77,
             "w": 5.53,
             "h": 3.5
           },
           "focus": {
             "x": 3.28,
-            "y": 50.01,
+            "y": 43.01,
             "w": 33.23,
-            "h": 49.99
+            "h": 50.64
           },
           "caption": "A receipt scanned sideways",
           "point": {
             "x": 5.47,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
@@ -358,20 +358,20 @@
           "hold_ms": 3200,
           "focus": {
             "x": 3.28,
-            "y": 50.01,
+            "y": 43.01,
             "w": 33.23,
-            "h": 49.99
+            "h": 50.64
           },
           "caption": "Upright everywhere, even the PDF on disk",
           "point": {
             "x": 5.47,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
         }
       ],
-      "rev": "35b9603bdab0"
+      "rev": "52bf8471434b"
     },
     "rules": {
       "viewport": [
@@ -389,20 +389,20 @@
           "action": "click",
           "target": {
             "x": 42.9,
-            "y": 91.77,
+            "y": 84.77,
             "w": 6.98,
             "h": 3.5
           },
           "focus": {
             "x": 33.39,
-            "y": 50.01,
+            "y": 43.01,
             "w": 33.23,
-            "h": 49.99
+            "h": 50.64
           },
           "caption": "The model filed a phone bill under Finance",
           "point": {
             "x": 35.57,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
@@ -440,7 +440,7 @@
             "w": 47.34,
             "h": 18.38
           },
-          "caption": "Teach it: always file bills like this here",
+          "caption": "Teach the app: always file bills like this here",
           "point": {
             "x": 39.45,
             "y": 49.44,
@@ -505,20 +505,20 @@
           "hold_ms": 4400,
           "focus": {
             "x": 39.15,
-            "y": 37.01,
+            "y": 36.89,
             "w": 55.22,
             "h": 19.21
           },
           "caption": "Next time, the model follows your rule",
           "point": {
             "x": 41.89,
-            "y": 47.35,
+            "y": 47.22,
             "w": 50.3,
             "h": 5.38
           }
         }
       ],
-      "rev": "a555e9921dec"
+      "rev": "f71ce0d2f528"
     },
     "review": {
       "viewport": [
@@ -536,20 +536,20 @@
           "action": "click",
           "target": {
             "x": 11.98,
-            "y": 16.79,
+            "y": 9.79,
             "w": 13.82,
             "h": 5.5
           },
           "focus": {
             "x": 9.79,
-            "y": 13.29,
+            "y": 6.29,
             "w": 18.19,
             "h": 12.5
           },
           "caption": "When the model is unsure, the scan waits for you",
           "point": {
             "x": 11.98,
-            "y": 16.79,
+            "y": 9.79,
             "w": 13.82,
             "h": 5.5
           }
@@ -611,20 +611,20 @@
           "hold_ms": 3800,
           "focus": {
             "x": 3.28,
-            "y": 50.01,
+            "y": 43.01,
             "w": 33.23,
-            "h": 49.99
+            "h": 50.64
           },
           "caption": "In Car/2026, with the name you chose",
           "point": {
             "x": 5.47,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
         }
       ],
-      "rev": "4cf8cdd76f50"
+      "rev": "f0b5ab47355f"
     },
     "needs-check": {
       "viewport": [
@@ -642,20 +642,20 @@
           "action": "click",
           "target": {
             "x": 11.98,
-            "y": 16.79,
+            "y": 9.79,
             "w": 13.82,
             "h": 5.5
           },
           "focus": {
             "x": 9.79,
-            "y": 13.29,
+            "y": 6.29,
             "w": 18.19,
             "h": 12.5
           },
           "caption": "A date the model couldn't confirm gets flagged",
           "point": {
             "x": 11.98,
-            "y": 16.79,
+            "y": 9.79,
             "w": 13.82,
             "h": 5.5
           }
@@ -731,20 +731,20 @@
           "hold_ms": 3800,
           "focus": {
             "x": 33.39,
-            "y": 50.01,
+            "y": 43.01,
             "w": 33.23,
-            "h": 49.99
+            "h": 50.64
           },
           "caption": "Renamed and moved to match the date",
           "point": {
             "x": 35.57,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
         }
       ],
-      "rev": "9acf1c8c66c1"
+      "rev": "a45b1042e9fc"
     },
     "label-rename": {
       "viewport": [
@@ -762,20 +762,20 @@
           "action": "click",
           "target": {
             "x": 23.91,
-            "y": 16.79,
+            "y": 9.79,
             "w": 6.82,
             "h": 5.5
           },
           "focus": {
             "x": 21.73,
-            "y": 13.29,
+            "y": 6.29,
             "w": 11.19,
             "h": 12.5
           },
           "caption": "Labels are your Finder folders",
           "point": {
             "x": 23.91,
-            "y": 16.79,
+            "y": 9.79,
             "w": 6.82,
             "h": 5.5
           }
@@ -854,20 +854,20 @@
           "hold_ms": 4200,
           "focus": {
             "x": 3.28,
-            "y": 55.51,
+            "y": 48.51,
             "w": 63.33,
-            "h": 44.49
+            "h": 50.64
           },
           "caption": "Every document moves along to Work/Travel/2026",
           "point": {
             "x": 5.47,
-            "y": 59.01,
+            "y": 52.01,
             "w": 28.85,
-            "h": 40.99
+            "h": 43.64
           }
         }
       ],
-      "rev": "c5ded0c78475"
+      "rev": "737d3ac14af1"
     },
     "batch-move": {
       "viewport": [
@@ -885,20 +885,20 @@
           "action": "click",
           "target": {
             "x": 37.88,
-            "y": 57.2,
+            "y": 50.2,
             "w": 1.17,
             "h": 1.88
           },
           "focus": {
             "x": 33.39,
-            "y": 50.01,
+            "y": 43.01,
             "w": 63.33,
-            "h": 49.99
+            "h": 50.64
           },
           "caption": "Select both electricity bills",
           "point": {
             "x": 35.57,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
@@ -909,15 +909,15 @@
           "action": "click",
           "target": {
             "x": 67.98,
-            "y": 57.2,
+            "y": 50.2,
             "w": 1.17,
             "h": 1.88
           },
           "focus": {
             "x": 33.39,
-            "y": 49.76,
+            "y": 42.76,
             "w": 63.33,
-            "h": 50.24
+            "h": 50.89
           }
         },
         {
@@ -932,9 +932,9 @@
           },
           "focus": {
             "x": 33.39,
-            "y": 49.76,
+            "y": 42.76,
             "w": 63.33,
-            "h": 50.24
+            "h": 57.08
           }
         },
         {
@@ -1001,20 +1001,20 @@
           "hold_ms": 3800,
           "focus": {
             "x": 33.39,
-            "y": 50.01,
+            "y": 43.01,
             "w": 63.33,
-            "h": 49.99
+            "h": 50.64
           },
           "caption": "Both now live in a new label: Home/Energy/2026",
           "point": {
             "x": 35.57,
-            "y": 53.51,
+            "y": 46.51,
             "w": 28.85,
             "h": 43.64
           }
         }
       ],
-      "rev": "7ad83815c311"
+      "rev": "01318daa3686"
     }
   }
 }

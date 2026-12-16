@@ -321,7 +321,7 @@
     });
   }
 
-  function createReel(el, manifest, { onFrame } = {}) {
+  function createReel(el, manifest, { onFrame, onStateChange } = {}) {
     const scenes = (manifest && manifest.scenes) || {};
     const canvas = createEl("div", "reel-canvas");
     const camera = createEl("div", "reel-camera");
@@ -371,9 +371,9 @@
     const subtitle = createEl("p", "reel-subtitle");
     subtitle.setAttribute("aria-live", "off");
     const dots = createEl("div", "reel-dots");
+    canvas.appendChild(dots);
     el.appendChild(canvas);
     el.appendChild(subtitle);
-    el.appendChild(dots);
 
     const reduced = prefersReducedMotion();
     let sceneId = "";
@@ -382,6 +382,7 @@
     let front = 0;
     let playing = false;
     let visible = false;
+    let userPaused = false;
     let token = 0;
     let timers = [];
 
@@ -422,6 +423,55 @@
 
     const subtitles = () => (canvas.clientWidth || 0) > 0 && canvas.clientWidth < REEL_SUBTITLE_BELOW;
 
+    // Shrink-wrap a wrapped `.reel-note-text` pill to its widest rendered line while keeping `text-wrap: balance`.
+    function fitNoteTextWidth(noteEl) {
+      noteEl.style.width = "";
+      if (
+        typeof document.createRange !== "function" ||
+        !noteEl.firstChild ||
+        !(noteEl.offsetWidth > 0) ||
+        typeof window.getComputedStyle !== "function"
+      ) {
+        return;
+      }
+      const measure = () => {
+        const range = document.createRange();
+        range.selectNodeContents(noteEl);
+        const rects = Array.from(range.getClientRects()).filter((r) => r.width > 0.5 && r.height > 0.5);
+        if (!rects.length) return { lines: 0, maxWidth: 0 };
+        const rows = [];
+        let maxWidth = 0;
+        for (const r of rects) {
+          if (r.width > maxWidth) maxWidth = r.width;
+          if (!rows.some((top) => Math.abs(top - r.top) <= 2)) rows.push(r.top);
+        }
+        return { lines: rows.length, maxWidth };
+      };
+      const initial = measure();
+      if (initial.lines < 2) return;
+      const boxRect = noteEl.getBoundingClientRect();
+      const scaleX = boxRect.width > 0 && noteEl.offsetWidth > 0 ? boxRect.width / noteEl.offsetWidth : 1;
+      const cs = window.getComputedStyle(noteEl);
+      const padAndBorderX =
+        (parseFloat(cs.paddingLeft) || 0) +
+        (parseFloat(cs.paddingRight) || 0) +
+        (parseFloat(cs.borderLeftWidth) || 0) +
+        (parseFloat(cs.borderRightWidth) || 0);
+      const naturalWidth = noteEl.offsetWidth;
+      let candidate = Math.ceil(initial.maxWidth / scaleX + padAndBorderX + 2);
+      if (candidate >= naturalWidth - 2) return;
+      noteEl.style.width = `${candidate}px`;
+      let after = measure();
+      while (after.lines > initial.lines && candidate + 4 < naturalWidth) {
+        candidate += 4;
+        noteEl.style.width = `${candidate}px`;
+        after = measure();
+      }
+      if (after.lines > initial.lines) {
+        noteEl.style.width = "";
+      }
+    }
+
     // Draw the note for ``spot`` in pixels of the canvas as it is now.
     function drawNote(spot) {
       const W = canvas.clientWidth || 1;
@@ -435,6 +485,7 @@
       // As wide as the free space on its side allows (one line for most captions), never past the edge.
       const room = spot.dir > 0 ? 100 - spot.tail.x : spot.dir < 0 ? spot.tail.x : 100;
       noteText.style.maxWidth = `calc(${Math.min(64, room - 2.5)}% - ${gap}px)`;
+      fitNoteTextWidth(noteText);
       arrow.setAttribute("viewBox", `0 0 ${W} ${H}`);
       if (!spot.tip) {
         strokes.forEach(({ shaft, head }) => {
@@ -658,8 +709,12 @@
       runFrame(index);
     }
 
+    function notifyState() {
+      if (typeof onStateChange === "function") onStateChange({ paused: userPaused, sceneId });
+    }
+
     function sync() {
-      const shouldPlay = Boolean(scene) && visible && !reduced && document.visibilityState !== "hidden";
+      const shouldPlay = Boolean(scene) && visible && !reduced && !userPaused && document.visibilityState !== "hidden";
       if (shouldPlay === playing) return;
       playing = shouldPlay;
       if (playing) start();
@@ -675,6 +730,7 @@
       clearTimers();
       clearTyping();
       token += 1;
+      userPaused = false;
       sceneId = nextId;
       scene = scenes[nextId];
       el.dataset.reel = nextId;
@@ -682,13 +738,32 @@
       renderDots();
       hideCursor();
       if (playing) start();
-      else showFrame(index);
+      else {
+        sync();
+        if (!playing) showFrame(index);
+      }
+      notifyState();
     }
 
     function restart() {
       index = 0;
+      userPaused = false;
+      sync();
       if (playing) start();
       else showFrame(0);
+      notifyState();
+    }
+
+    function setPaused(paused) {
+      const next = Boolean(paused);
+      if (next === userPaused) return;
+      userPaused = next;
+      sync();
+      notifyState();
+    }
+
+    function togglePause() {
+      setPaused(!userPaused);
     }
 
     function refreshTheme() {
@@ -717,7 +792,46 @@
 
     setScene(el.dataset.reel || Object.keys(scenes)[0] || "");
     sync();
-    return { setScene, restart, get sceneId() { return sceneId; } };
+    return {
+      setScene,
+      restart,
+      setPaused,
+      togglePause,
+      get paused() { return userPaused; },
+      get sceneId() { return sceneId; },
+    };
+  }
+
+  function bindReelControls(controller, appWindowEl) {
+    if (!controller || !appWindowEl) return () => {};
+    const pauseBtn = appWindowEl.querySelector('[data-reel-action="pause"]');
+    const replayBtn = appWindowEl.querySelector('[data-reel-action="replay"]');
+    const reduced = prefersReducedMotion();
+    const updateUi = () => {
+      if (!pauseBtn) return;
+      if (reduced) {
+        pauseBtn.classList.add("hidden");
+        return;
+      }
+      const paused = Boolean(controller.paused);
+      pauseBtn.textContent = paused ? "Play" : "Pause";
+      pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+      pauseBtn.setAttribute("title", paused ? "Resume clip" : "Pause clip");
+    };
+    if (pauseBtn) {
+      pauseBtn.addEventListener("click", () => {
+        controller.togglePause();
+        updateUi();
+      });
+    }
+    if (replayBtn) {
+      replayBtn.addEventListener("click", () => {
+        controller.restart();
+        updateUi();
+      });
+    }
+    updateUi();
+    return updateUi;
   }
 
   function initTourSteps(manifest) {
@@ -731,7 +845,12 @@
       const bar = step && step.querySelector(".tour-step-progress span");
       if (bar) bar.style.width = `${Math.round(((i + 1) / Math.max(1, total)) * 100)}%`;
     };
-    const stage = createReel(stageEl, manifest, { onFrame: setProgress });
+    let syncTourControls = () => {};
+    const stage = createReel(stageEl, manifest, {
+      onFrame: setProgress,
+      onStateChange: () => syncTourControls(),
+    });
+    syncTourControls = bindReelControls(stage, stageEl.closest(".app-window"));
 
     const activate = (step) => {
       steps.forEach((s) => s.classList.toggle("is-active", s === step));
@@ -763,10 +882,22 @@
 
   // Features page: highlight the chapter being read in the side index.
   function initFeatureIndex() {
+    const nav = document.querySelector(".features-index");
     const links = Array.from(document.querySelectorAll(".features-index a[href^='#']"));
     const chapters = Array.from(document.querySelectorAll(".feature-chapter[id]"));
     if (!links.length || !chapters.length || typeof IntersectionObserver !== "function") return;
-    const mark = (id) => links.forEach((a) => a.classList.toggle("is-active", a.getAttribute("href") === `#${id}`));
+    const mark = (id) => {
+      let activeLink = null;
+      links.forEach((a) => {
+        const match = a.getAttribute("href") === `#${id}`;
+        a.classList.toggle("is-active", match);
+        if (match) activeLink = a;
+      });
+      if (activeLink && nav && nav.scrollWidth > nav.clientWidth + 4 && typeof nav.scrollTo === "function") {
+        const targetLeft = Math.max(0, activeLink.offsetLeft - (nav.clientWidth - activeLink.offsetWidth) / 2);
+        nav.scrollTo({ left: targetLeft, behavior: "smooth" });
+      }
+    };
     mark(chapters[0].id);
     const observer = new IntersectionObserver(
       (entries) => {
@@ -786,14 +917,18 @@
       if (!manifest || !manifest.scenes) return; // keep the static posters
       const hero = $("hero-reel");
       if (hero) {
-        const heroReel = createReel(hero, manifest);
-        const replay = $("hero-replay-btn");
-        if (replay) replay.addEventListener("click", () => heroReel.restart());
+        let syncHeroControls = () => {};
+        const heroReel = createReel(hero, manifest, { onStateChange: () => syncHeroControls() });
+        syncHeroControls = bindReelControls(heroReel, hero.closest(".app-window"));
       }
       // Compact tour clips (phones) and the features page chapters each play on their own.
       document
         .querySelectorAll(".reel[data-reel]:not(#hero-reel):not(#tour-reel)")
-        .forEach((el) => createReel(el, manifest));
+        .forEach((el) => {
+          let syncControls = () => {};
+          const ctrl = createReel(el, manifest, { onStateChange: () => syncControls() });
+          syncControls = bindReelControls(ctrl, el.closest(".app-window"));
+        });
       initTourSteps(manifest);
     });
   }
@@ -1436,11 +1571,90 @@
     }
   }
 
+  function initFaqAccordion() {
+    document.querySelectorAll(".faq-item").forEach((item) => {
+      const summary = item.querySelector("summary");
+      const answer = item.querySelector(".faq-answer");
+      if (!summary || !answer) return;
+      let animTimer = null;
+      let onDone = null;
+
+      const finish = () => {
+        if (animTimer) {
+          clearTimeout(animTimer);
+          animTimer = null;
+        }
+        if (onDone) {
+          answer.removeEventListener("transitionend", onDone);
+          onDone = null;
+        }
+      };
+
+      summary.addEventListener("click", (e) => {
+        if (prefersReducedMotion()) return;
+        e.preventDefault();
+        finish();
+        const isClosing = item.classList.contains("is-closing");
+        const shouldOpen = !item.open || isClosing;
+
+        if (shouldOpen) {
+          const startH = isClosing ? answer.getBoundingClientRect().height : 0;
+          item.classList.remove("is-closing");
+          item.open = true;
+          answer.style.transition = "none";
+          answer.style.height = "auto";
+          const targetH = answer.scrollHeight;
+          answer.style.height = `${startH}px`;
+          answer.style.opacity = startH > 0 ? "1" : "0";
+          void answer.offsetHeight;
+          answer.style.transition = "height 0.26s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.22s ease";
+          answer.style.height = `${targetH}px`;
+          answer.style.opacity = "1";
+          const clear = () => {
+            finish();
+            answer.style.height = "";
+            answer.style.opacity = "";
+            answer.style.transition = "";
+          };
+          onDone = (ev) => {
+            if (ev.target === answer && ev.propertyName === "height") clear();
+          };
+          answer.addEventListener("transitionend", onDone);
+          animTimer = setTimeout(clear, 320);
+        } else {
+          const startH = answer.getBoundingClientRect().height || answer.scrollHeight;
+          item.classList.add("is-closing");
+          answer.style.transition = "none";
+          answer.style.height = `${startH}px`;
+          answer.style.opacity = "1";
+          void answer.offsetHeight;
+          answer.style.transition = "height 0.24s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.18s ease";
+          answer.style.height = "0px";
+          answer.style.opacity = "0";
+          const clear = () => {
+            finish();
+            item.open = false;
+            item.classList.remove("is-closing");
+            answer.style.height = "";
+            answer.style.opacity = "";
+            answer.style.transition = "";
+          };
+          onDone = (ev) => {
+            if (ev.target === answer && ev.propertyName === "height") clear();
+          };
+          answer.addEventListener("transitionend", onDone);
+          animTimer = setTimeout(clear, 320);
+        }
+      });
+    });
+  }
+
   function boot() {
     initThemeControls();
     initPricing();
     initShowreel();
     initFeatureIndex();
+    initFaqAccordion();
     initGatekeeperToggle();
     initReleaseTabs();
     preventDisabledClicks();

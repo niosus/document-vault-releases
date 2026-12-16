@@ -492,6 +492,12 @@ a:focus-visible {
   border-color: var(--border-strong);
 }
 
+.win-ctrl-btn[aria-pressed="true"] {
+  color: var(--primary-soft-text);
+  border-color: var(--primary-ring);
+  background: var(--primary-soft);
+}
+
 /* ---------- Showreel Player ---------- */
 .reel {
   position: relative;
@@ -804,7 +810,7 @@ a:focus-visible {
 
 .reel-dots {
   position: absolute;
-  top: 12px;
+  bottom: 12px;
   right: 12px;
   z-index: 3;
   display: flex;
@@ -958,11 +964,36 @@ a:focus-visible {
   text-underline-offset: 3px;
 }
 
+.tour-more {
+  margin-top: 48px;
+  padding: 14px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.tour-more p {
+  margin: 0;
+}
+
+.tour-more .text-link {
+  margin-left: 6px;
+}
+
 .tour-cta {
   margin-top: 72px;
   padding: 56px 24px 8px;
   border-top: 1px solid var(--border);
   text-align: center;
+}
+
+.tour-more + .tour-cta {
+  margin-top: 28px;
+  padding-top: 12px;
+  border-top: none;
 }
 
 .tour-cta h3 {
@@ -1063,15 +1094,20 @@ a:focus-visible {
 }
 
 .feature-chapter-lede {
-  max-width: 640px;
+  max-width: none;
   margin: 0 0 24px;
   color: var(--muted);
   font-size: 1.02rem;
+  text-wrap: pretty;
 }
 
 /* ---------- Shared Section Styling ---------- */
 .section {
   padding: 88px 0 0;
+}
+
+.section[id] {
+  scroll-margin-top: 64px;
 }
 
 .section-header {
@@ -1194,6 +1230,89 @@ a:focus-visible {
   text-align: center;
   font-size: 0.8rem;
   color: var(--muted);
+}
+
+/* ---------- FAQ Section ---------- */
+.faq-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.faq-item + .faq-item {
+  border-top: 1px solid var(--border);
+}
+
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 0.15s ease;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary:hover {
+  background: var(--surface-subtle);
+}
+
+.faq-chevron {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.faq-chevron::before,
+.faq-chevron::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 1.75px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.faq-chevron::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.faq-item[open] .faq-chevron::after {
+  transform: translate(-50%, -50%) rotate(0deg);
+  opacity: 0;
+}
+
+.faq-item.is-closing .faq-chevron::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+  opacity: 1;
+}
+
+.faq-answer {
+  padding: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.faq-answer p {
+  margin: 0;
+  padding: 0 22px 18px;
 }
 
 .pricing-card {
@@ -1614,6 +1733,17 @@ a:focus-visible {
   margin-top: 20px;
 }
 
+.footer-disclaimer {
+  max-width: none;
+  margin: 14px auto 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--muted);
+  opacity: 0.85;
+}
+
 .swiss-badge {
   display: inline-flex;
   align-items: center;
@@ -1710,7 +1840,39 @@ a:focus-visible {
     gap: 0;
   }
   .features-index {
+    position: sticky;
+    top: 61px;
+    z-index: 20;
+    margin: 0 -24px 28px;
+    padding: 10px 24px;
+    background: var(--surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .features-index::-webkit-scrollbar {
     display: none;
+  }
+  .features-index ol {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: max-content;
+  }
+  .features-index a {
+    white-space: nowrap;
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.82rem;
+  }
+  .features-index a.is-active {
+    border-color: var(--primary-ring);
+  }
+  .feature-chapter {
+    scroll-margin-top: 132px;
   }
   .features-chapters {
     gap: 72px;
@@ -1718,14 +1880,58 @@ a:focus-visible {
 }
 
 @media (max-width: 680px) {
+  .nav-inner {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 8px 0 0;
+    gap: 0 8px;
+  }
+  .nav-brand {
+    font-size: 0.88rem;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .nav-brand img {
+    width: 24px;
+    height: 24px;
+  }
+  .nav-actions {
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+  .nav-actions .btn-sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 0.8rem;
+  }
   .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0 9px;
+    border-top: 1px solid var(--border);
+    font-size: 0.82rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-links::-webkit-scrollbar {
     display: none;
+  }
+  .features-index {
+    top: 93px;
+  }
+  .feature-chapter {
+    scroll-margin-top: 164px;
   }
   .hero {
     padding: 48px 0 24px;
   }
   .section {
     padding-top: 64px;
+  }
+  .section[id] {
+    scroll-margin-top: 96px;
   }
   .section-releases {
     padding-bottom: 64px;
@@ -1764,7 +1970,7 @@ a:focus-visible {
     font-size: 1.3rem;
   }
   .reel-dots {
-    top: 6px;
+    bottom: 6px;
     right: 6px;
     gap: 4px;
     padding: 4px 6px;
@@ -1805,6 +2011,10 @@ a:focus-visible {
 @media (max-width: 420px) {
   .container {
     padding: 0 16px;
+  }
+  .features-index {
+    margin: 0 -16px 24px;
+    padding: 10px 16px;
   }
   .nav-inner,
   .nav-actions {
