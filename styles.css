@@ -162,7 +162,8 @@ code {
   transition: color 0.15s ease;
 }
 
-.nav-links a:hover {
+.nav-links a:hover,
+.nav-links a[aria-current="page"] {
   color: var(--text);
 }
 
@@ -491,28 +492,581 @@ a:focus-visible {
   border-color: var(--border-strong);
 }
 
-.win-ctrl-btn.is-accent {
-  color: var(--primary-soft-text);
-  background: var(--primary-soft);
-  border-color: transparent;
+/* ---------- Showreel Player ---------- */
+.reel {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--surface-alt);
+  overflow: hidden;
 }
 
-.win-ctrl-btn.is-accent:hover {
-  color: var(--primary-hover);
-  border-color: var(--primary-ring);
-}
-
-.demo-iframe-wrap {
-  width: 100%;
-  height: 750px;
-  background: var(--surface);
-}
-
-.demo-iframe {
+.reel-poster,
+.reel-frame {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+}
+
+.reel.is-loaded .reel-poster {
+  visibility: hidden;
+}
+
+.reel-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The "camera": app.js pans and zooms it onto each frame's focus box (see reelCamera).
+   Laid out at 200% (REEL_CAMERA_BASE = 2) and scaled 0.5 -> 1.0 so browsers rasterize at full
+   Retina resolution instead of upscaling a 1x GPU texture when zoomed. */
+.reel-camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 200%;
+  transform-origin: 0 0;
+  transform: scale(0.5);
+  transition: transform 1.1s cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+
+/* The caption: a clean arrow draws itself toward what the clip is showing, with the words in an accent box
+   at its tail (see reelNote). A thin halo in the page colour keeps the arrow visible over busy UI. */
+.reel-canvas {
+  container-type: inline-size;
+}
+
+.reel-note {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.reel-note.is-visible {
+  opacity: 1;
+}
+
+.reel-note-arrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.reel-note-arrow path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.reel-note-halo path {
+  stroke: var(--surface);
+  stroke-width: 7;
+  opacity: 0.92;
+}
+
+.reel-note-line path {
+  stroke: var(--primary);
+  stroke-width: 2.25;
+}
+
+.reel-note-shaft {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.52s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.reel-note.is-visible .reel-note-shaft {
+  stroke-dashoffset: 0;
+}
+
+.reel-note-head {
+  opacity: 0;
+  transition: opacity 0.14s ease 0.44s;
+}
+
+.reel-note.is-visible .reel-note-head {
+  opacity: 1;
+}
+
+.reel-note-text {
+  position: absolute;
+  width: max-content;
+  max-width: 46%;
+  margin: 0;
+  padding: 0.5em 0.85em 0.55em;
+  text-wrap: balance;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 10px 28px -12px rgba(17, 24, 39, 0.55), 0 2px 6px rgba(17, 24, 39, 0.12);
+  font-size: clamp(0.95rem, 2.15cqi, 1.32rem);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.96);
+  transition: opacity 0.3s ease 0.26s, transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.26s;
+}
+
+.reel-note[data-dir="left"] .reel-note-text {
+  text-align: right;
+}
+
+.reel-note[data-place="bottom"] .reel-note-text {
+  max-width: 80%;
+  text-align: center;
+  transform: translate(-50%, -100%);
+}
+
+.reel-note.is-visible .reel-note-text {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+
+.reel-note.is-visible[data-place="bottom"] .reel-note-text {
+  transform: translate(-50%, -100%) scale(1);
+}
+
+/* Narrow windows: the caption is a subtitle line under the clip instead (app.js sets .reel--subtitles). */
+.reel-subtitle {
+  display: none;
+}
+
+.reel.reel--subtitles {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: auto;
+}
+
+.reel.reel--subtitles .reel-canvas {
+  position: relative;
+  inset: auto;
+  aspect-ratio: 16 / 10;
+}
+
+.reel.reel--subtitles .reel-poster {
+  bottom: auto;
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+
+.reel--subtitles .reel-subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(2 * 1.3em + 22px);
+  margin: 0;
+  padding: 11px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  color: transparent;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  transition: color 0.3s ease;
+}
+
+.reel--subtitles .reel-subtitle.is-visible {
+  color: var(--primary);
+}
+
+.reel-frame {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.reel-frame.is-front {
+  opacity: 1;
+}
+
+.reel-cursor {
+  position: absolute;
+  left: 64%;
+  top: 74%;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  margin: -3px 0 0 -5px;
+  opacity: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(17, 24, 39, 0.35));
+  transition:
+    left 0.7s cubic-bezier(0.45, 0.05, 0.25, 1),
+    top 0.7s cubic-bezier(0.45, 0.05, 0.25, 1),
+    opacity 0.25s ease;
+}
+
+.reel-cursor.is-visible {
+  opacity: 1;
+}
+
+/* The cursor lives inside the camera; undo the camera scale so it keeps its size. */
+.reel-cursor > * {
+  scale: calc(1 / var(--reel-scale, 0.5));
+  transform-origin: 5px 3px;
+}
+
+.reel-cursor svg {
+  display: block;
+  transition: transform 0.12s ease;
+}
+
+.reel-cursor.is-pressing svg {
+  transform: scale(0.86);
+}
+
+/* Centred on the pointer tip (5px, 3px): it must grow and counter-zoom around its own centre, or the ring
+   drifts off the tip while it expands. */
+.reel-cursor > .reel-ripple {
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: rgba(32, 107, 255, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+
+/* Typing: a crop of the typed text is revealed over the field a glyph at a time, behind a blinking caret. */
+.reel-typing {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reel-typing.is-active {
+  opacity: 1;
+}
+
+.reel-caret {
+  position: absolute;
+  z-index: 2;
+  width: calc(2px / var(--reel-scale, 0.5));
+  margin-left: calc(1px / var(--reel-scale, 0.5));
+  background: #111827;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.reel-caret.is-dark {
+  background: #e5e7eb;
+}
+
+.reel-caret.is-active {
+  opacity: 1;
+  animation: reel-caret 0.9s steps(1) infinite;
+}
+
+.reel-caret.is-typing {
+  animation: none;
+}
+
+@keyframes reel-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.reel-cursor.is-pressing > .reel-ripple {
+  animation: reel-ripple 0.55s ease-out;
+}
+
+.reel-cursor.is-text > .reel-ripple {
+  background: rgba(15, 133, 88, 0.35);
+}
+
+@keyframes reel-ripple {
+  from {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.reel-dots {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.reel-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
   border: none;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.reel-dot:hover {
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.reel-dot.is-active {
+  width: 18px;
+  background: #ffffff;
+}
+
+/* ---------- Feature Tour ---------- */
+.container-wide {
+  max-width: 1280px;
+}
+
+.tour-header {
+  max-width: 640px;
+}
+
+.tour-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 330px) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+}
+
+.tour-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-step {
+  display: flex;
+  align-items: center;
+  min-height: 64vh;
+}
+
+.tour-step:first-child {
+  min-height: 52vh;
+  align-items: flex-start;
+  padding-top: 6vh;
+}
+
+.tour-step-text {
+  opacity: 0.38;
+  cursor: pointer;
+  transition: opacity 0.3s ease;
+}
+
+.tour-step.is-active .tour-step-text,
+.tour-step-text:hover {
+  opacity: 1;
+}
+
+.tour-step-kicker {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--primary-soft-text);
+}
+
+.tour-step-num {
+  margin-right: 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.tour-step h3 {
+  margin: 8px 0 10px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.tour-step p:not(.tour-step-kicker) {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--muted);
+}
+
+.tour-step-progress {
+  width: 120px;
+  height: 3px;
+  margin-top: 20px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--border-strong);
+  visibility: hidden;
+}
+
+.tour-step.is-active .tour-step-progress {
+  visibility: visible;
+}
+
+.tour-step-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--primary);
+  transition: width 0.4s ease;
+}
+
+.tour-step-media {
+  display: none;
+}
+
+.tour-stage {
+  align-self: stretch;
+}
+
+.tour-stage-sticky {
+  position: sticky;
+  top: max(84px, calc(50vh - 290px));
+}
+
+.text-link {
+  font-weight: 600;
+  color: var(--primary-soft-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tour-cta {
+  margin-top: 72px;
+  padding: 56px 24px 8px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.tour-cta h3 {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.tour-cta p {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+
+.tour-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 24px;
+}
+
+/* ---------- Features Page ---------- */
+.features-page {
+  padding-top: 64px;
+}
+
+.features-header h1 {
+  margin: 10px 0 12px;
+  font-size: clamp(2rem, 4.2vw, 3rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.features-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+}
+
+.features-index {
+  position: sticky;
+  top: 96px;
+}
+
+.features-index ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features-index a {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.features-index a:hover {
+  color: var(--text);
+}
+
+.features-index a.is-active {
+  background: var(--primary-soft);
+  color: var(--primary-soft-text);
+}
+
+.features-index-num {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+.features-chapters {
+  display: grid;
+  gap: 120px;
+  max-width: 980px;
+}
+
+.feature-chapter {
+  scroll-margin-top: 96px;
+}
+
+.feature-chapter h2 {
+  margin: 8px 0 10px;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.feature-chapter-lede {
+  max-width: 640px;
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: 1.02rem;
 }
 
 /* ---------- Shared Section Styling ---------- */
@@ -1098,6 +1652,20 @@ a:focus-visible {
 }
 
 /* ---------- Responsive ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .reel-frame,
+  .reel-camera,
+  .reel-note-shaft,
+  .reel-note-head,
+  .reel-note-text,
+  .reel-subtitle,
+  .reel-cursor,
+  .tour-step-text,
+  .tour-step-progress span {
+    transition: none;
+  }
+}
+
 @media (max-width: 900px) {
   .pricing-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1110,8 +1678,42 @@ a:focus-visible {
   .pricing-card:nth-child(2) { border-top-right-radius: calc(var(--radius) - 1px); }
   .pricing-card:nth-child(3) { border-bottom-left-radius: calc(var(--radius) - 1px); }
   .pricing-card:nth-child(4) { border-bottom-right-radius: calc(var(--radius) - 1px); }
-  .demo-iframe-wrap {
-    height: 620px;
+  .tour-layout {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .tour-stage {
+    display: none;
+  }
+  .tour-step,
+  .tour-step:first-child {
+    display: block;
+    min-height: 0;
+    padding: 0 0 48px;
+  }
+  .tour-step-text {
+    opacity: 1;
+    cursor: default;
+  }
+  .tour-step-progress {
+    display: none;
+  }
+  .tour-step-media {
+    display: block;
+    margin-top: 18px;
+  }
+  .tour-cta {
+    margin-top: 16px;
+  }
+  .features-layout {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .features-index {
+    display: none;
+  }
+  .features-chapters {
+    gap: 72px;
   }
 }
 
@@ -1158,8 +1760,28 @@ a:focus-visible {
     font-size: 0.7rem;
     padding: 3px 7px;
   }
-  .demo-iframe-wrap {
-    height: 560px;
+  .tour-step h3 {
+    font-size: 1.3rem;
+  }
+  .reel-dots {
+    top: 6px;
+    right: 6px;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .reel-dot {
+    width: 5px;
+    height: 5px;
+  }
+  .reel-dot.is-active {
+    width: 12px;
+  }
+  .reel-cursor {
+    transform: scale(0.75);
+    transform-origin: 5px 3px;
+  }
+  .tour-cta {
+    padding: 40px 0 0;
   }
   .strip-sep {
     display: none;
@@ -1177,5 +1799,15 @@ a:focus-visible {
   }
   .history-row {
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .container {
+    padding: 0 16px;
+  }
+  .nav-inner,
+  .nav-actions {
+    gap: 8px;
   }
 }

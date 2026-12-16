@@ -15,9 +15,12 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 try:
-    from scripts.generate_appcast import markdown_to_sparkle_html
+    from scripts.generate_appcast import apply_cumulative_release_notes, markdown_to_sparkle_html
 except ImportError:
-    from generate_appcast import markdown_to_sparkle_html  # type: ignore[import-not-found,no-redef]
+    from generate_appcast import (  # type: ignore[no-redef]
+        apply_cumulative_release_notes,
+        markdown_to_sparkle_html,
+    )
 
 DEFAULT_RELEASES_REPO = "niosus/document-vault-releases"
 DEFAULT_CUSTOM_DOMAIN = "document-vault.app"
@@ -255,6 +258,8 @@ def reconcile_appcast_xml(xml_text: str, releases: list[dict[str, Any]]) -> str:
                 if desc_el is None:
                     desc_el = ET.SubElement(item, "description")
                 desc_el.text = markdown_to_sparkle_html(cleaned_notes)
+
+    apply_cumulative_release_notes(channel_el)
 
     ET.indent(root, space="  ")
     body = ET.tostring(root, encoding="unicode", xml_declaration=False)

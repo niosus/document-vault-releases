@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Every feature, up close — Document Vault</title>
+  <meta
+    name="description"
+    content="See every Document Vault feature in short clips from the real app: auto-filing, the review queue, date checks, search, labels, page rotation and batch moves."
+  />
+  <meta name="releases-json" content="./latest.json" />
+  <meta name="releases-json-fallback" content="https://document-vault.app/latest.json" />
+  <meta name="releases-repo" content="niosus/document-vault-releases" />
+  <link rel="canonical" href="https://document-vault.app/features.html" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0d11" media="(prefers-color-scheme: dark)" />
+
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("dv_site_theme");
+        const mode = saved === "light" || saved === "dark" ? saved : "auto";
+        const prefersDark = Boolean(
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+        );
+        const theme = mode === "auto" ? (prefersDark ? "dark" : "light") : mode;
+        document.documentElement.dataset.themeMode = mode;
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      } catch {
+        // ignore storage errors
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="nav-brand" href="./">
+        <img src="./assets/app-icon.png" alt="Document Vault icon" width="28" height="28" />
+        <span>Document Vault</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./#tour">Tour</a>
+        <a href="./features.html" aria-current="page">Features</a>
+        <a href="./#pricing">Pricing</a>
+        <a href="./#releases">Releases</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="theme-controls" role="group" aria-label="Theme selection">
+          <button id="theme-light-btn" class="theme-opt-btn" type="button" title="Light theme" aria-label="Light theme" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button id="theme-dark-btn" class="theme-opt-btn" type="button" title="Dark theme" aria-label="Dark theme" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+          <button id="theme-auto-btn" class="theme-opt-btn" type="button" title="System theme" aria-label="System theme" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <path d="M8 21h8M12 17v4"></path>
+            </svg>
+          </button>
+        </div>
+        <a class="btn btn-primary btn-sm" href="./#download-panel">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section features-page">
+      <div class="container container-wide">
+        <div class="section-header features-header">
+          <p class="section-kicker">Every feature, up close</p>
+          <h1>See exactly how Document Vault works.</h1>
+          <p>Each clip is the real app on sample paperwork, slowed down and zoomed in on the part that matters.</p>
+        </div>
+
+        <div class="features-layout">
+          <nav class="features-index" aria-label="Features on this page">
+            <ol>
+            <li><a href="#drop"><span class="features-index-num">01</span>Drop &amp; file</a></li>
+            <li><a href="#reasoning"><span class="features-index-num">02</span>AI reasoning</a></li>
+            <li><a href="#search"><span class="features-index-num">03</span>Search</a></li>
+            <li><a href="#rotate"><span class="features-index-num">04</span>Viewer</a></li>
+            <li><a href="#rules"><span class="features-index-num">05</span>Rules</a></li>
+            <li><a href="#review"><span class="features-index-num">06</span>Review queue</a></li>
+            <li><a href="#needs-check"><span class="features-index-num">07</span>Needs check</a></li>
+            <li><a href="#label-rename"><span class="features-index-num">08</span>Labels are folders</a></li>
+            <li><a href="#batch-move"><span class="features-index-num">09</span>Batch actions</a></li>
+            </ol>
+          </nav>
+
+          <div class="features-chapters">
+          <section id="drop" class="feature-chapter" data-chapter="drop">
+            <p class="tour-step-kicker"><span class="tour-step-num">01</span> Drop &amp; file</p>
+            <h2>Drop a scan. It files itself.</h2>
+            <p class="feature-chapter-lede">Drag PDFs or photos onto the window. The on-device model reads the page, finds the date, picks a clean title and a nested label like Home › Utilities, and files it. The same folders are right there in Finder.</p>
+            <div class="app-window">
+              <div class="win-chrome">
+                <div class="win-dots" aria-hidden="true">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <div class="win-title">Document Vault</div>
+                <div class="win-controls"></div>
+              </div>
+              <div class="reel" data-reel="drop" role="img" aria-label="A scan dropped onto the window is read on your Mac and filed with a clean name.">
+                <img class="reel-poster" src="./assets/showreel/drop/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+              </div>
+            </div>
+          </section>
+          <section id="reasoning" class="feature-chapter" data-chapter="reasoning">
+            <p class="tour-step-kicker"><span class="tour-step-num">02</span> AI reasoning</p>
+            <h2>See why it filed it there.</h2>
+            <p class="feature-chapter-lede">Every document keeps its AI Reasoning across preview, edit, and review: the date it read, the page it found it on, the pages it scanned, and why it picked the label.</p>
+            <div class="app-window">
+              <div class="win-chrome">
+                <div class="win-dots" aria-hidden="true">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <div class="win-title">Document Vault</div>
+                <div class="win-controls"></div>
+              </div>
+              <div class="reel" data-reel="reasoning" role="img" aria-label="A filed water bill is opened and its AI Reasoning shows the date evidence, the page it came from and why it chose Home › Utilities.">
+                <img class="reel-poster" src="./assets/showreel/reasoning/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+              </div>
+            </div>
+          </section>
+          <section id="search" class="feature-chapter" data-chapter="search">
+            <p class="tour-step-kicker"><span class="tour-step-num">03</span> Search</p>
+            <h2>Find any page in seconds.</h2>
+            <p class="feature-chapter-lede">Search titles and the text on every page, then narrow by label. Indexed locally on your Mac, it ignores accents and forgives typos.</p>
+            <div class="app-window">
+              <div class="win-chrome">
+                <div class="win-dots" aria-hidden="true">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <div class="win-title">Document Vault</div>
+                <div class="win-controls"></div>
+              </div>
+              <div class="reel" data-reel="search" role="img" aria-label="Searching the vault, then narrowing the results to one label.">
+                <img class="reel-poster" src="./assets/showreel/search/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+              </div>
+            </div>
+          </section>
+          <section id="rotate" class="feature-chapter" data-chapter="rotate">
+            <p class="tour-step-kicker"><span class="tour-step-num">04</span> Viewer</p>
+            <h2>Sideways scan? Turn it once.</h2>
+            <p class="feature-chapter-lede">Rotate a page in the viewer and the PDF on disk is fixed too, so it opens upright everywhere.</p>
+            <div class="app-window">
+              <div class="win-chrome">
+                <div class="win-dots" aria-hidden="true">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <div class="win-title">Document Vault</div>
+                <div class="win-controls"></div>
+              </div>
+              <div class="reel" data-reel="rotate" role="img" aria-label="A sideways receipt is turned upright in the viewer.">
+                <img class="reel-poster" src="./assets/showreel/rotate/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+              </div>
+            </div>
+          </section>
+          <section id="rules" class="feature-chapter" data-chapter="rules">
+            <p class="tour-step-kicker"><span class="tour-step-num">05</span> Rules</p>
+            <h2>Correct it once. It remembers.</h2>
+            <p class="feature-chapter-lede">When the model files something where you wouldn't, move it and describe the rule in your own words. The model follows your filing rules from then on, and you can edit them any time in Settings.</p>
+            <div class="app-window">
+              <div class="win-chrome">
+                <div class="win-dots" aria-hidden="true">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <div class="win-title">Document Vault</div>
+                <div class="win-controls"></div>
+              </div>
+              <div class="reel" data-reel="rules" role="img" aria-label="A misfiled phone bill is moved to Home › Utilities and saved as a filing rule.">
+                <img class="reel-poster" src="./assets/showreel/rules/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+              </div>
+            </div>
+          </section>
+          <section id="review" class="feature-chapter" data-chapter="review">
+            <p class="tour-step-kicker"><span class="tour-step-num">06</span> Review queue</p>
+            <h2>Unsure? It asks before it files.</h2>
+            <p class="feature-chapter-lede">When the model isn't confident, the document waits for you instead of landing in the wrong folder. Fix what it got wrong, approve, and it's filed.</p>
+            <div class="app-window">
+              <div class="win-chrome">
+                <div class="win-dots" aria-hidden="true">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <div class="win-title">Document Vault</div>
+                <div class="win-controls"></div>
+              </div>
+              <div class="reel" data-reel="review" role="img" aria-label="A low-confidence scan is retitled and approved, then appears in its folder.">
+                <img class="reel-poster" src="./assets/showreel/review/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+              </div>
+            </div>
+          </section>
+          <section id="needs-check" class="feature-chapter" data-chapter="needs-check">
+            <p class="tour-step-kicker"><span class="tour-step-num">07</span> Needs check</p>
+            <h2>Dates it can't confirm get flagged.</h2>
+            <p class="feature-chapter-lede">If a date isn't clearly printed on the page, the document is marked Check Date. Correct it once and the file is renamed and moved to match.</p>
+            <div class="app-window">
+              <div class="win-chrome">
+                <div class="win-dots" aria-hidden="true">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <div class="win-title">Document Vault</div>
+                <div class="win-controls"></div>
+              </div>
+              <div class="reel" data-reel="needs-check" role="img" aria-label="A receipt filed with day and month swapped is corrected and verified.">
+                <img class="reel-poster" src="./assets/showreel/needs-check/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+              </div>
+            </div>
+          </section>
+          <section id="label-rename" class="feature-chapter" data-chapter="label-rename">
+            <p class="tour-step-kicker"><span class="tour-step-num">08</span> Labels are folders</p>
+            <h2>Rename a label. The folders follow.</h2>
+            <p class="feature-chapter-lede">Labels are plain Finder folders. Rename Work/Receipts to Work/Travel and every document under it moves along.</p>
+            <div class="app-window">
+              <div class="win-chrome">
+                <div class="win-dots" aria-hidden="true">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <div class="win-title">Document Vault</div>
+                <div class="win-controls"></div>
+              </div>
+              <div class="reel" data-reel="label-rename" role="img" aria-label="Renaming a label moves its documents into the new folder.">
+                <img class="reel-poster" src="./assets/showreel/label-rename/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+              </div>
+            </div>
+          </section>
+          <section id="batch-move" class="feature-chapter" data-chapter="batch-move">
+            <p class="tour-step-kicker"><span class="tour-step-num">09</span> Batch actions</p>
+            <h2>Reorganise in bulk.</h2>
+            <p class="feature-chapter-lede">Select several documents and move them to an existing label or a brand-new one in a single step.</p>
+            <div class="app-window">
+              <div class="win-chrome">
+                <div class="win-dots" aria-hidden="true">
+                  <span class="dot-red"></span>
+                  <span class="dot-yellow"></span>
+                  <span class="dot-green"></span>
+                </div>
+                <div class="win-title">Document Vault</div>
+                <div class="win-controls"></div>
+              </div>
+              <div class="reel" data-reel="batch-move" role="img" aria-label="Two bills are selected and moved to a new label together.">
+                <img class="reel-poster" src="./assets/showreel/batch-move/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+              </div>
+            </div>
+          </section>
+          </div>
+        </div>
+
+        <div class="tour-cta">
+          <h3>Your paper pile, sorted on your Mac.</h3>
+          <p>Try it free on up to 30 documents. No account, no uploads.</p>
+          <div class="tour-cta-actions">
+            <a
+              id="btn-tour-download"
+              class="btn btn-primary btn-lg is-disabled"
+              href="./#releases"
+              aria-disabled="true"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"></path>
+                <path d="m7 10 5 5 5-5"></path>
+                <path d="M4 20h16"></path>
+              </svg>
+              <span id="btn-tour-label">Stable Release Coming Soon</span>
+              <span id="btn-tour-tag" class="btn-pill-tag hidden"></span>
+            </a>
+            <a class="text-link" href="./#pricing">See pricing&nbsp;→</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>Document Vault · Local AI Document Organizer for macOS</div>
+      <div class="footer-links">
+        <a href="./#tour">Tour</a>
+        <a href="./features.html">Features</a>
+        <a href="./#pricing">Pricing</a>
+        <a href="./#releases">Releases</a>
+        <a id="footer-support-link" href="mailto:support@document-vault.app?subject=Document%20Vault%20Support">Support</a>
+        <a id="footer-releases-link" href="https://github.com/niosus/document-vault-releases/releases" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+    <div class="container footer-origin">
+      <span class="swiss-badge" title="Engineered in Switzerland">
+        <svg class="swiss-flag-icon" viewBox="0 0 32 32" width="12" height="12" aria-hidden="true">
+          <rect width="32" height="32" rx="6" fill="#D52B1E" />
+          <rect x="6" y="13" width="20" height="6" fill="#FFFFFF" />
+          <rect x="13" y="6" width="6" height="20" fill="#FFFFFF" />
+        </svg>
+        <span>Engineered in Switzerland</span>
+      </span>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

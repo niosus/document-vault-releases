@@ -16,6 +16,27 @@ DC_NS = "http://purl.org/dc/elements/1.1/"
 ET.register_namespace("sparkle", SPARKLE_NS)
 ET.register_namespace("dc", DC_NS)
 
+_SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:[-.]([0-9A-Za-z.-]+))?$")
+_CUMULATIVE_STYLE_BLOCK = """<style>
+.dv-release { margin-bottom: 14px; }
+.dv-release ~ .dv-release { border-top: 1px solid rgba(128, 128, 128, 0.25); padding-top: 12px; }
+.dv-release-heading { margin: 0 0 6px 0; font-size: 1.15em; }
+.dv-release-marker { display: none; }
+.sparkle-installed-version,
+.sparkle-installed-version ~ .dv-release { display: none; }
+</style>"""
+
+_DV_BLOCK_START_RE = re.compile(
+    r'<(?P<tag>section|div)\b[^>]*\bclass="(?P<cls>[^"]*\b(?:dv-release|dv-release-marker)\b[^"]*)"'
+    r'[^>]*\bdata-sparkle-version="(?P<ver>[^"]*)"[^>]*>',
+    re.IGNORECASE,
+)
+_DV_HEADING_RE = re.compile(
+    r'^\s*<h2\b[^>]*\bclass="[^"]*\bdv-release-heading\b[^"]*"[^>]*>.*?</h2>\s*',
+    re.IGNORECASE | re.DOTALL,
+)
+_SECTION_TAG_RE = re.compile(r"<(/?)section\b[^>]*>", re.IGNORECASE)
+
 _HTML_BLOCK_RE = re.compile(
     r"^\s*<(?:p|h[1-6]|ul|ol|div|section|article|blockquote|br|hr)\b",
     re.IGNORECASE,
@@ -132,6 +153,174 @@ def markdown_to_sparkle_html(raw_text: str) -> str:
     return "\n".join(blocks)
 
 
+def _parse_semver(version: str) -> tuple[int, int, int, int, str]:
+    """Return a sortable SemVer key where stable releases rank above suffixed builds of the same X.Y.Z."""
+    raw = str(version or "").strip()
+    match = _SEMVER_RE.match(raw)
+    if not match:
+        return (0, 0, 0, 0, raw)
+    major, minor, patch = int(match.group(1)), int(match.group(2)), int(match.group(3))
+    suffix = match.group(4) or ""
+    return (major, minor, patch, 1 if not suffix else 0, suffix)
+
+
+def _scan_cumulative_blocks(raw_html: str) -> list[tuple[str, bool, str]]:
+    """Return [(version, is_marker, inner_html), ...] for dv-release / dv-release-marker blocks."""
+    blocks: list[tuple[str, bool, str]] = []
+    pos = 0
+    while pos < len(raw_html):
+        match = _DV_BLOCK_START_RE.search(raw_html, pos)
+        if not match:
+            break
+        tag = match.group("tag").lower()
+        cls_tokens = match.group("cls").split()
+        ver = html.unescape(match.group("ver")).strip()
+        is_marker = "dv-release-marker" in cls_tokens or tag == "div"
+        content_start = match.end()
+
+        if is_marker:
+            close_match = re.search(rf"</{tag}\s*>", raw_html[content_start:], re.IGNORECASE)
+            if close_match:
+                pos = content_start + close_match.end()
+            else:
+                pos = content_start
+            blocks.append((ver, True, ""))
+            continue
+
+        # Track nested <section> depth so inner <section> tags do not terminate prematurely.
+        depth = 1
+        scan_pos = content_start
+        inner_end = len(raw_html)
+        next_pos = len(raw_html)
+        for tag_match in _SECTION_TAG_RE.finditer(raw_html, content_start):
+            is_close = tag_match.group(1) == "/"
+            depth += -1 if is_close else 1
+            if depth == 0:
+                inner_end = tag_match.start()
+                next_pos = tag_match.end()
+                break
+        else:
+            scan_pos = len(raw_html)
+            inner_end = scan_pos
+            next_pos = scan_pos
+
+        inner_html = _DV_HEADING_RE.sub("", raw_html[content_start:inner_end]).strip()
+        blocks.append((ver, False, inner_html))
+        pos = next_pos
+
+    return blocks
+
+
+def extract_own_release_notes_html(
+    raw_description: str,
+    *,
+    build_version: str = "",
+    short_version: str = "",
+) -> str:
+    """Extract a single release's own HTML body from either legacy or cumulative <description> content."""
+    text = str(raw_description or "").strip()
+    if not text:
+        return ""
+
+    blocks = _scan_cumulative_blocks(text)
+    if blocks:
+        candidates = {v.strip() for v in (build_version, short_version) if v and v.strip()}
+        if candidates:
+            for ver, is_marker, inner_html in blocks:
+                if ver in candidates:
+                    return "" if is_marker else inner_html
+        for _ver, is_marker, inner_html in blocks:
+            if not is_marker and inner_html:
+                return inner_html
+        return ""
+
+    return markdown_to_sparkle_html(text)
+
+
+def render_cumulative_release_notes_html(entries: list[tuple[str, str, str]]) -> str:
+    """Render newest-first (build_version, display_version, own_body_html) entries for Sparkle 2.5+."""
+    if not any(body.strip() for _build, _display, body in entries):
+        return ""
+
+    parts: list[str] = [_CUMULATIVE_STYLE_BLOCK]
+    for build_ver, display_ver, body_html in entries:
+        attr_ver = html.escape((build_ver or display_ver).strip(), quote=True)
+        label_ver = html.escape((display_ver or build_ver).strip())
+        cleaned_body = body_html.strip()
+        if cleaned_body:
+            parts.append(
+                f'<section class="dv-release" data-sparkle-version="{attr_ver}">\n'
+                f'<h2 class="dv-release-heading">Version {label_ver}</h2>\n'
+                f"{cleaned_body}\n"
+                f"</section>"
+            )
+        else:
+            parts.append(f'<div class="dv-release-marker" data-sparkle-version="{attr_ver}"></div>')
+    return "\n".join(parts)
+
+
+def apply_cumulative_release_notes(channel_el: ET.Element, *, max_versions: int = 30) -> None:
+    """Rewrite each appcast <item>'s <description> to include cumulative notes up to the user's installed version."""
+    items = list(channel_el.findall("item"))
+    if not items:
+        return
+
+    sparkle_ver_attr = f"{{{SPARKLE_NS}}}version"
+    sparkle_short_attr = f"{{{SPARKLE_NS}}}shortVersionString"
+    sparkle_ver_tag = f"{{{SPARKLE_NS}}}version"
+    sparkle_short_tag = f"{{{SPARKLE_NS}}}shortVersionString"
+
+    records: list[tuple[tuple[int, int, int, int, str], ET.Element, str, str, str]] = []
+    for item in items:
+        enc = item.find("enclosure")
+        short_ver = (
+            enc.attrib.get(sparkle_short_attr, "").strip()
+            if enc is not None and sparkle_short_attr in enc.attrib
+            else (item.findtext(sparkle_short_tag) or "").strip()
+        )
+        build_ver = (
+            enc.attrib.get(sparkle_ver_attr, "").strip()
+            if enc is not None and sparkle_ver_attr in enc.attrib
+            else (item.findtext(sparkle_ver_tag) or "").strip()
+        )
+        if not short_ver:
+            short_ver = build_ver
+        if not build_ver:
+            build_ver = short_ver
+
+        raw_desc = item.findtext("description") or ""
+        own_html = extract_own_release_notes_html(
+            raw_desc,
+            build_version=build_ver,
+            short_version=short_ver,
+        )
+        sort_key = _parse_semver(short_ver or build_ver)
+        records.append((sort_key, item, build_ver, short_ver, own_html))
+
+    sorted_records = sorted(records, key=lambda rec: rec[0], reverse=True)
+    limit = max(1, max_versions)
+
+    for idx, (_key, item, _build_ver, _short_ver, _own_html) in enumerate(sorted_records):
+        window = [
+            (rec_build, rec_short, rec_html)
+            for _k, _it, rec_build, rec_short, rec_html in sorted_records[idx : idx + limit]
+        ]
+        cumulative_html = render_cumulative_release_notes_html(window)
+        desc_el = item.find("description")
+        if cumulative_html:
+            if desc_el is None:
+                desc_el = ET.Element("description")
+                enc_el = item.find("enclosure")
+                if enc_el is not None:
+                    enc_idx = list(item).index(enc_el)
+                    item.insert(enc_idx, desc_el)
+                else:
+                    item.append(desc_el)
+            desc_el.text = cumulative_html
+        elif desc_el is not None:
+            item.remove(desc_el)
+
+
 def build_appcast_xml(
     *,
     version: str,
@@ -198,6 +387,11 @@ def build_appcast_xml(
             if old_channel is not None:
                 for old_item in old_channel.findall("item"):
                     old_enc = old_item.find("enclosure")
+                    old_build = (
+                        old_enc.attrib.get(f"{{{SPARKLE_NS}}}version")
+                        if old_enc is not None
+                        else None
+                    )
                     old_short = (
                         old_enc.attrib.get(f"{{{SPARKLE_NS}}}shortVersionString")
                         if old_enc is not None
@@ -208,10 +402,15 @@ def build_appcast_xml(
                         if old_enc is not None
                         else ""
                     )
-                    if old_short != version and not old_sig.startswith("ERROR"):
+                    is_duplicate = (old_short == version) or (
+                        old_short is None and old_build == effective_build
+                    )
+                    if not is_duplicate and not old_sig.startswith("ERROR"):
                         rss_channel.append(old_item)
         except ET.ParseError:
             pass
+
+    apply_cumulative_release_notes(rss_channel)
 
     ET.indent(rss, space="  ")
     body = ET.tostring(rss, encoding="unicode", xml_declaration=False)

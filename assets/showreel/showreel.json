@@ -1,0 +1,1020 @@
+{
+  "version": 2,
+  "app_version": "0.6.5",
+  "scenes": {
+    "drop": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "frames": [
+        {
+          "file": "01.webp",
+          "hold_ms": 2200,
+          "focus": {
+            "x": 3.28,
+            "y": 39.13,
+            "w": 92.27,
+            "h": 60.87
+          }
+        },
+        {
+          "file": "02.webp",
+          "hold_ms": 2000
+        },
+        {
+          "file": "03.webp",
+          "hold_ms": 2600,
+          "focus": {
+            "x": 61.56,
+            "y": 14.62,
+            "w": 38.44,
+            "h": 34.06
+          },
+          "caption": "Read on your Mac. Nothing is uploaded",
+          "point": {
+            "x": 63.75,
+            "y": 18.12,
+            "w": 34.38,
+            "h": 27.06
+          }
+        },
+        {
+          "file": "04.webp",
+          "hold_ms": 4200,
+          "focus": {
+            "x": 3.28,
+            "y": 50.01,
+            "w": 33.23,
+            "h": 49.99
+          },
+          "caption": "Filed under Home \u203a Utilities, dated and titled",
+          "point": {
+            "x": 5.47,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        },
+        {
+          "file": "05.webp",
+          "hold_ms": 4600,
+          "focus": {
+            "x": 14.22,
+            "y": 23.5,
+            "w": 71.56,
+            "h": 57.0
+          },
+          "caption": "The same folders, right in Finder",
+          "point": {
+            "x": 16.41,
+            "y": 27.0,
+            "w": 67.19,
+            "h": 50.0
+          }
+        }
+      ],
+      "rev": "76c8fa90e6ef"
+    },
+    "reasoning": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "frames": [
+        {
+          "file": "01.webp",
+          "hold_ms": 3000,
+          "action": "click",
+          "target": {
+            "x": 12.8,
+            "y": 91.77,
+            "w": 6.98,
+            "h": 3.5
+          },
+          "focus": {
+            "x": 3.28,
+            "y": 50.01,
+            "w": 33.23,
+            "h": 49.99
+          },
+          "caption": "Every filing decision comes with its reasons",
+          "point": {
+            "x": 5.47,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        },
+        {
+          "file": "02.webp",
+          "hold_ms": 2600,
+          "action": "click",
+          "target": {
+            "x": 39.53,
+            "y": 54.5,
+            "w": 42.81,
+            "h": 5.38
+          },
+          "focus": {
+            "x": 37.34,
+            "y": 45.76,
+            "w": 47.19,
+            "h": 17.61
+          }
+        },
+        {
+          "file": "03.webp",
+          "hold_ms": 4000,
+          "focus": {
+            "x": 38.28,
+            "y": 45.38,
+            "w": 45.31,
+            "h": 14.22
+          },
+          "caption": "The date it read, and the page it found it on",
+          "point": {
+            "x": 40.47,
+            "y": 52.38,
+            "w": 40.94,
+            "h": 3.72
+          }
+        },
+        {
+          "file": "04.webp",
+          "hold_ms": 4400,
+          "focus": {
+            "x": 38.28,
+            "y": 53.85,
+            "w": 45.31,
+            "h": 11.53
+          },
+          "caption": "Why this label, in plain words",
+          "point": {
+            "x": 40.47,
+            "y": 57.35,
+            "w": 40.94,
+            "h": 4.53
+          }
+        }
+      ],
+      "rev": "0ea1f41a4511"
+    },
+    "search": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "frames": [
+        {
+          "file": "01.webp",
+          "hold_ms": 2400,
+          "action": "type",
+          "target": {
+            "x": 5.47,
+            "y": 34.26,
+            "w": 18.75,
+            "h": 4.75
+          },
+          "focus": {
+            "x": 3.28,
+            "y": 30.76,
+            "w": 23.12,
+            "h": 11.75
+          },
+          "typed": {
+            "x": 8.2,
+            "y": 35.38,
+            "w": 4.73,
+            "h": 2.5,
+            "chars": 9,
+            "file": "01-typed.webp"
+          }
+        },
+        {
+          "file": "02.webp",
+          "hold_ms": 3000,
+          "focus": {
+            "x": 3.28,
+            "y": 30.76,
+            "w": 63.33,
+            "h": 69.24
+          },
+          "caption": "Both Northwind bills, instantly",
+          "point": {
+            "x": 5.47,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        },
+        {
+          "file": "03.webp",
+          "hold_ms": 2200,
+          "action": "click",
+          "target": {
+            "x": 5.47,
+            "y": 34.26,
+            "w": 18.75,
+            "h": 4.75
+          },
+          "focus": {
+            "x": 3.28,
+            "y": 30.76,
+            "w": 23.12,
+            "h": 11.75
+          }
+        },
+        {
+          "file": "04.webp",
+          "hold_ms": 900,
+          "focus": {
+            "x": 3.28,
+            "y": 30.76,
+            "w": 23.12,
+            "h": 11.75
+          },
+          "typed": {
+            "x": 8.2,
+            "y": 35.38,
+            "w": 3.32,
+            "h": 2.5,
+            "chars": 7,
+            "file": "04-typed.webp"
+          }
+        },
+        {
+          "file": "05.webp",
+          "hold_ms": 2400,
+          "action": "click",
+          "target": {
+            "x": 33.64,
+            "y": 42.63,
+            "w": 7.34,
+            "h": 3.25
+          },
+          "focus": {
+            "x": 3.28,
+            "y": 30.76,
+            "w": 39.89,
+            "h": 18.62
+          }
+        },
+        {
+          "file": "06.webp",
+          "hold_ms": 3600,
+          "focus": {
+            "x": 3.28,
+            "y": 39.01,
+            "w": 63.33,
+            "h": 60.99
+          },
+          "caption": "Or search for what it is, then narrow by label",
+          "point": {
+            "x": 33.64,
+            "y": 42.51,
+            "w": 7.34,
+            "h": 3.25
+          }
+        }
+      ],
+      "rev": "8baa19f8a37a"
+    },
+    "rotate": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "frames": [
+        {
+          "file": "01.webp",
+          "hold_ms": 2600,
+          "action": "click",
+          "target": {
+            "x": 6.64,
+            "y": 91.77,
+            "w": 5.53,
+            "h": 3.5
+          },
+          "focus": {
+            "x": 3.28,
+            "y": 50.01,
+            "w": 33.23,
+            "h": 49.99
+          },
+          "caption": "A receipt scanned sideways",
+          "point": {
+            "x": 5.47,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        },
+        {
+          "file": "02.webp",
+          "hold_ms": 2600,
+          "action": "click",
+          "target": {
+            "x": 72.66,
+            "y": 14.5,
+            "w": 2.5,
+            "h": 3.75
+          },
+          "focus": {
+            "x": 19.77,
+            "y": 11.0,
+            "w": 60.47,
+            "h": 79.07
+          }
+        },
+        {
+          "file": "03.webp",
+          "hold_ms": 3000,
+          "focus": {
+            "x": 19.77,
+            "y": 11.0,
+            "w": 60.47,
+            "h": 89.0
+          }
+        },
+        {
+          "file": "04.webp",
+          "hold_ms": 3200,
+          "focus": {
+            "x": 3.28,
+            "y": 50.01,
+            "w": 33.23,
+            "h": 49.99
+          },
+          "caption": "Upright everywhere, even the PDF on disk",
+          "point": {
+            "x": 5.47,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        }
+      ],
+      "rev": "35b9603bdab0"
+    },
+    "rules": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "frames": [
+        {
+          "file": "01.webp",
+          "hold_ms": 3000,
+          "action": "click",
+          "target": {
+            "x": 42.9,
+            "y": 91.77,
+            "w": 6.98,
+            "h": 3.5
+          },
+          "focus": {
+            "x": 33.39,
+            "y": 50.01,
+            "w": 33.23,
+            "h": 49.99
+          },
+          "caption": "The model filed a phone bill under Finance",
+          "point": {
+            "x": 35.57,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        },
+        {
+          "file": "02.webp",
+          "hold_ms": 2600,
+          "action": "click",
+          "target": {
+            "x": 52.5,
+            "y": 46.22,
+            "w": 11.02,
+            "h": 4.75
+          },
+          "focus": {
+            "x": 44.61,
+            "y": 42.72,
+            "w": 37.89,
+            "h": 16.86
+          }
+        },
+        {
+          "file": "03.webp",
+          "hold_ms": 2800,
+          "action": "click",
+          "target": {
+            "x": 40.78,
+            "y": 51.19,
+            "w": 1.02,
+            "h": 1.62
+          },
+          "focus": {
+            "x": 37.27,
+            "y": 39.69,
+            "w": 47.34,
+            "h": 18.38
+          },
+          "caption": "Teach it: always file bills like this here",
+          "point": {
+            "x": 39.45,
+            "y": 49.44,
+            "w": 42.97,
+            "h": 5.12
+          }
+        },
+        {
+          "file": "04.webp",
+          "hold_ms": 2600,
+          "action": "click",
+          "target": {
+            "x": 40.47,
+            "y": 45.58,
+            "w": 40.94,
+            "h": 9.3
+          },
+          "focus": {
+            "x": 37.27,
+            "y": 37.33,
+            "w": 47.34,
+            "h": 29.34
+          }
+        },
+        {
+          "file": "05.webp",
+          "hold_ms": 900,
+          "focus": {
+            "x": 37.27,
+            "y": 38.37,
+            "w": 47.34,
+            "h": 27.26
+          },
+          "typed": {
+            "x": 41.41,
+            "y": 47.87,
+            "w": 14.91,
+            "h": 2.38,
+            "chars": 32,
+            "file": "05-typed.webp"
+          }
+        },
+        {
+          "file": "06.webp",
+          "hold_ms": 2400,
+          "action": "click",
+          "target": {
+            "x": 39.45,
+            "y": 80.47,
+            "w": 12.97,
+            "h": 4.12
+          },
+          "focus": {
+            "x": 37.27,
+            "y": 38.37,
+            "w": 47.34,
+            "h": 49.72
+          }
+        },
+        {
+          "file": "07.webp",
+          "hold_ms": 4400,
+          "focus": {
+            "x": 39.15,
+            "y": 37.01,
+            "w": 55.22,
+            "h": 19.21
+          },
+          "caption": "Next time, the model follows your rule",
+          "point": {
+            "x": 41.89,
+            "y": 47.35,
+            "w": 50.3,
+            "h": 5.38
+          }
+        }
+      ],
+      "rev": "a555e9921dec"
+    },
+    "review": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "frames": [
+        {
+          "file": "01.webp",
+          "hold_ms": 2400,
+          "action": "click",
+          "target": {
+            "x": 11.98,
+            "y": 16.79,
+            "w": 13.82,
+            "h": 5.5
+          },
+          "focus": {
+            "x": 9.79,
+            "y": 13.29,
+            "w": 18.19,
+            "h": 12.5
+          },
+          "caption": "When the model is unsure, the scan waits for you",
+          "point": {
+            "x": 11.98,
+            "y": 16.79,
+            "w": 13.82,
+            "h": 5.5
+          }
+        },
+        {
+          "file": "02.webp",
+          "hold_ms": 3000,
+          "action": "click",
+          "target": {
+            "x": 65.16,
+            "y": 43.13,
+            "w": 19.45,
+            "h": 4.75
+          },
+          "focus": {
+            "x": 44.93,
+            "y": 39.63,
+            "w": 41.86,
+            "h": 16.86
+          }
+        },
+        {
+          "file": "03.webp",
+          "hold_ms": 900,
+          "focus": {
+            "x": 44.93,
+            "y": 39.63,
+            "w": 41.86,
+            "h": 16.86
+          },
+          "typed": {
+            "x": 66.09,
+            "y": 44.25,
+            "w": 17.58,
+            "h": 2.5,
+            "chars": 35,
+            "file": "03-typed.webp"
+          }
+        },
+        {
+          "file": "04.webp",
+          "hold_ms": 2800,
+          "action": "click",
+          "target": {
+            "x": 37.11,
+            "y": 63.91,
+            "w": 9.44,
+            "h": 4.12
+          },
+          "focus": {
+            "x": 34.92,
+            "y": 39.63,
+            "w": 51.88,
+            "h": 31.91
+          }
+        },
+        {
+          "file": "05.webp",
+          "hold_ms": 3800,
+          "focus": {
+            "x": 3.28,
+            "y": 50.01,
+            "w": 33.23,
+            "h": 49.99
+          },
+          "caption": "In Car/2026, with the name you chose",
+          "point": {
+            "x": 5.47,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        }
+      ],
+      "rev": "4cf8cdd76f50"
+    },
+    "needs-check": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "frames": [
+        {
+          "file": "01.webp",
+          "hold_ms": 2400,
+          "action": "click",
+          "target": {
+            "x": 11.98,
+            "y": 16.79,
+            "w": 13.82,
+            "h": 5.5
+          },
+          "focus": {
+            "x": 9.79,
+            "y": 13.29,
+            "w": 18.19,
+            "h": 12.5
+          },
+          "caption": "A date the model couldn't confirm gets flagged",
+          "point": {
+            "x": 11.98,
+            "y": 16.79,
+            "w": 13.82,
+            "h": 5.5
+          }
+        },
+        {
+          "file": "02.webp",
+          "hold_ms": 3400,
+          "action": "click",
+          "target": {
+            "x": 37.11,
+            "y": 43.13,
+            "w": 12.11,
+            "h": 4.75
+          },
+          "focus": {
+            "x": 34.92,
+            "y": 30.72,
+            "w": 51.88,
+            "h": 20.66
+          },
+          "caption": "The receipt says 10 February, not 2 October",
+          "point": {
+            "x": 37.11,
+            "y": 43.13,
+            "w": 12.11,
+            "h": 4.75
+          }
+        },
+        {
+          "file": "03.webp",
+          "hold_ms": 900,
+          "focus": {
+            "x": 34.92,
+            "y": 30.72,
+            "w": 51.88,
+            "h": 20.66
+          },
+          "caption": "The receipt says 10 February, not 2 October",
+          "point": {
+            "x": 37.11,
+            "y": 43.13,
+            "w": 12.11,
+            "h": 4.75
+          },
+          "typed": {
+            "x": 38.05,
+            "y": 44.25,
+            "w": 5.55,
+            "h": 2.5,
+            "chars": 10,
+            "file": "03-typed.webp"
+          }
+        },
+        {
+          "file": "04.webp",
+          "hold_ms": 2600,
+          "action": "click",
+          "target": {
+            "x": 37.11,
+            "y": 62.91,
+            "w": 8.71,
+            "h": 4.12
+          },
+          "focus": {
+            "x": 34.92,
+            "y": 39.63,
+            "w": 16.48,
+            "h": 30.91
+          }
+        },
+        {
+          "file": "05.webp",
+          "hold_ms": 3800,
+          "focus": {
+            "x": 33.39,
+            "y": 50.01,
+            "w": 33.23,
+            "h": 49.99
+          },
+          "caption": "Renamed and moved to match the date",
+          "point": {
+            "x": 35.57,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        }
+      ],
+      "rev": "9acf1c8c66c1"
+    },
+    "label-rename": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "frames": [
+        {
+          "file": "01.webp",
+          "hold_ms": 2200,
+          "action": "click",
+          "target": {
+            "x": 23.91,
+            "y": 16.79,
+            "w": 6.82,
+            "h": 5.5
+          },
+          "focus": {
+            "x": 21.73,
+            "y": 13.29,
+            "w": 11.19,
+            "h": 12.5
+          },
+          "caption": "Labels are your Finder folders",
+          "point": {
+            "x": 23.91,
+            "y": 16.79,
+            "w": 6.82,
+            "h": 5.5
+          }
+        },
+        {
+          "file": "02.webp",
+          "hold_ms": 2400,
+          "action": "click",
+          "target": {
+            "x": 10.78,
+            "y": 48.76,
+            "w": 4.68,
+            "h": 2.5
+          },
+          "focus": {
+            "x": 8.59,
+            "y": 41.26,
+            "w": 9.05,
+            "h": 13.5
+          }
+        },
+        {
+          "file": "03.webp",
+          "hold_ms": 2400,
+          "action": "click",
+          "target": {
+            "x": 28.91,
+            "y": 45.75,
+            "w": 42.19,
+            "h": 4.75
+          },
+          "focus": {
+            "x": 26.72,
+            "y": 42.25,
+            "w": 46.56,
+            "h": 23.81
+          }
+        },
+        {
+          "file": "04.webp",
+          "hold_ms": 900,
+          "focus": {
+            "x": 26.72,
+            "y": 42.25,
+            "w": 46.56,
+            "h": 23.81
+          },
+          "typed": {
+            "x": 29.84,
+            "y": 46.88,
+            "w": 5.78,
+            "h": 2.5,
+            "chars": 11,
+            "file": "04-typed.webp"
+          }
+        },
+        {
+          "file": "05.webp",
+          "hold_ms": 2000,
+          "action": "click",
+          "target": {
+            "x": 61.03,
+            "y": 58.44,
+            "w": 10.06,
+            "h": 4.12
+          },
+          "focus": {
+            "x": 26.72,
+            "y": 42.25,
+            "w": 46.56,
+            "h": 23.81
+          }
+        },
+        {
+          "file": "06.webp",
+          "hold_ms": 4200,
+          "focus": {
+            "x": 3.28,
+            "y": 55.51,
+            "w": 63.33,
+            "h": 44.49
+          },
+          "caption": "Every document moves along to Work/Travel/2026",
+          "point": {
+            "x": 5.47,
+            "y": 59.01,
+            "w": 28.85,
+            "h": 40.99
+          }
+        }
+      ],
+      "rev": "c5ded0c78475"
+    },
+    "batch-move": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "frames": [
+        {
+          "file": "01.webp",
+          "hold_ms": 2200,
+          "action": "click",
+          "target": {
+            "x": 37.88,
+            "y": 57.2,
+            "w": 1.17,
+            "h": 1.88
+          },
+          "focus": {
+            "x": 33.39,
+            "y": 50.01,
+            "w": 63.33,
+            "h": 49.99
+          },
+          "caption": "Select both electricity bills",
+          "point": {
+            "x": 35.57,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        },
+        {
+          "file": "02.webp",
+          "hold_ms": 1400,
+          "action": "click",
+          "target": {
+            "x": 67.98,
+            "y": 57.2,
+            "w": 1.17,
+            "h": 1.88
+          },
+          "focus": {
+            "x": 33.39,
+            "y": 49.76,
+            "w": 63.33,
+            "h": 50.24
+          }
+        },
+        {
+          "file": "03.webp",
+          "hold_ms": 2200,
+          "action": "click",
+          "target": {
+            "x": 64.14,
+            "y": 92.84,
+            "w": 9.54,
+            "h": 3.5
+          },
+          "focus": {
+            "x": 33.39,
+            "y": 49.76,
+            "w": 63.33,
+            "h": 50.24
+          }
+        },
+        {
+          "file": "04.webp",
+          "hold_ms": 2000,
+          "action": "click",
+          "target": {
+            "x": 49.31,
+            "y": 25.69,
+            "w": 6.52,
+            "h": 2.5
+          },
+          "focus": {
+            "x": 26.72,
+            "y": 17.56,
+            "w": 46.56,
+            "h": 15.5
+          }
+        },
+        {
+          "file": "05.webp",
+          "hold_ms": 2200,
+          "action": "type",
+          "target": {
+            "x": 50.47,
+            "y": 29.94,
+            "w": 20.62,
+            "h": 4.75
+          },
+          "focus": {
+            "x": 26.72,
+            "y": 13.0,
+            "w": 46.56,
+            "h": 25.19
+          },
+          "typed": {
+            "x": 51.41,
+            "y": 31.06,
+            "w": 6.6,
+            "h": 2.5,
+            "chars": 11,
+            "file": "05-typed.webp"
+          }
+        },
+        {
+          "file": "06.webp",
+          "hold_ms": 2000,
+          "action": "click",
+          "target": {
+            "x": 58.13,
+            "y": 90.75,
+            "w": 12.96,
+            "h": 4.12
+          },
+          "focus": {
+            "x": 48.28,
+            "y": 24.06,
+            "w": 25.0,
+            "h": 74.31
+          }
+        },
+        {
+          "file": "07.webp",
+          "hold_ms": 3800,
+          "focus": {
+            "x": 33.39,
+            "y": 50.01,
+            "w": 63.33,
+            "h": 49.99
+          },
+          "caption": "Both now live in a new label: Home/Energy/2026",
+          "point": {
+            "x": 35.57,
+            "y": 53.51,
+            "w": 28.85,
+            "h": 43.64
+          }
+        }
+      ],
+      "rev": "7ad83815c311"
+    }
+  }
+}

@@ -50,7 +50,8 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#features">Features</a>
+        <a href="#tour">Tour</a>
+        <a href="./features.html">Features</a>
         <a href="#pricing">Pricing</a>
         <a href="#releases">Releases</a>
       </nav>
@@ -161,25 +162,126 @@
                 <span class="dot-yellow"></span>
                 <span class="dot-green"></span>
               </div>
-              <div class="win-title">Demo Document Vault</div>
+              <div class="win-title">Document Vault</div>
               <div class="win-controls">
-                <button id="win-theme-btn" class="win-ctrl-btn" type="button" title="Toggle preview color scheme independently">
-                  Preview: Light
-                </button>
-                <button id="win-reset-btn" class="win-ctrl-btn" type="button" title="Reset demo documents and simulated scans">
-                  Reset
+                <button id="hero-replay-btn" class="win-ctrl-btn" type="button" title="Play the clip from the start">
+                  Replay
                 </button>
               </div>
             </div>
-
-            <div class="demo-iframe-wrap">
-              <iframe
-                id="live-demo-iframe"
-                class="demo-iframe"
-                title="Document Vault interactive live preview"
-                loading="lazy"
-              ></iframe>
+            <div
+              id="hero-reel"
+              class="reel"
+              data-reel="drop"
+              role="img"
+              aria-label="A scan dropped onto Document Vault is read on your Mac, filed under Home › Utilities with a clean name, and appears in the same folders in Finder."
+            >
+              <img class="reel-poster" src="./assets/showreel/drop/light/01.webp" alt="" width="1280" height="800" />
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tour" class="section tour">
+      <div class="container container-wide">
+        <div class="section-header tour-header">
+          <p class="section-kicker">See it work</p>
+          <h2>Three things you'll do every week.</h2>
+          <p>
+            Every clip is the real app on sample paperwork. Want the details?
+            <a class="text-link" href="./features.html">See every feature up close&nbsp;→</a>
+          </p>
+        </div>
+
+        <div class="tour-layout">
+          <ol class="tour-steps">
+            <li class="tour-step" data-reel="search">
+              <div class="tour-step-text">
+                <p class="tour-step-kicker"><span class="tour-step-num">01</span> Search</p>
+                <h3>Find any page in seconds.</h3>
+                <p>Search titles and the text on every page, then narrow by label. Indexed locally on your Mac, it ignores accents and forgives typos.</p>
+                <div class="tour-step-progress" aria-hidden="true"><span></span></div>
+              </div>
+              <div class="tour-step-media">
+                <div class="app-window app-window-compact">
+                  <div class="reel" data-reel="search" role="img" aria-label="Searching the vault, then narrowing the results to one label.">
+                    <img class="reel-poster" src="./assets/showreel/search/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+                  </div>
+                </div>
+              </div>
+            </li>
+            <li class="tour-step" data-reel="rotate">
+              <div class="tour-step-text">
+                <p class="tour-step-kicker"><span class="tour-step-num">02</span> Viewer</p>
+                <h3>Sideways scan? Turn it once.</h3>
+                <p>Rotate a page in the viewer and the PDF on disk is fixed too, so it opens upright everywhere.</p>
+                <div class="tour-step-progress" aria-hidden="true"><span></span></div>
+              </div>
+              <div class="tour-step-media">
+                <div class="app-window app-window-compact">
+                  <div class="reel" data-reel="rotate" role="img" aria-label="A sideways receipt is turned upright in the viewer.">
+                    <img class="reel-poster" src="./assets/showreel/rotate/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+                  </div>
+                </div>
+              </div>
+            </li>
+            <li class="tour-step" data-reel="rules">
+              <div class="tour-step-text">
+                <p class="tour-step-kicker"><span class="tour-step-num">03</span> Rules</p>
+                <h3>Correct it once. It remembers.</h3>
+                <p>Filed somewhere you wouldn&#8217;t? Move it, describe the rule in your own words, and the model follows it from then on.</p>
+                <div class="tour-step-progress" aria-hidden="true"><span></span></div>
+              </div>
+              <div class="tour-step-media">
+                <div class="app-window app-window-compact">
+                  <div class="reel" data-reel="rules" role="img" aria-label="A misfiled phone bill is moved to Home › Utilities and saved as a filing rule.">
+                    <img class="reel-poster" src="./assets/showreel/rules/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+                  </div>
+                </div>
+              </div>
+            </li>
+          </ol>
+
+          <div class="tour-stage" aria-hidden="true">
+            <div class="tour-stage-sticky">
+              <div class="app-window">
+                <div class="win-chrome">
+                  <div class="win-dots">
+                    <span class="dot-red"></span>
+                    <span class="dot-yellow"></span>
+                    <span class="dot-green"></span>
+                  </div>
+                  <div id="tour-stage-title" class="win-title">Document Vault</div>
+                  <div class="win-controls"></div>
+                </div>
+                <div id="tour-reel" class="reel" data-reel="search">
+                  <img class="reel-poster" src="./assets/showreel/search/light/01.webp" alt="" width="1280" height="800" loading="lazy" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tour-cta">
+          <h3>Your paper pile, sorted on your Mac.</h3>
+          <p>Try it free on up to 30 documents. No account, no uploads.</p>
+          <div class="tour-cta-actions">
+            <a
+              id="btn-tour-download"
+              class="btn btn-primary btn-lg is-disabled"
+              href="#releases"
+              aria-disabled="true"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"></path>
+                <path d="m7 10 5 5 5-5"></path>
+                <path d="M4 20h16"></path>
+              </svg>
+              <span id="btn-tour-label">Stable Release Coming Soon</span>
+              <span id="btn-tour-tag" class="btn-pill-tag hidden"></span>
+            </a>
+            <a class="text-link" href="#pricing">See pricing&nbsp;→</a>
           </div>
         </div>
       </div>
@@ -245,7 +347,7 @@
             </div>
             <h3>Instant Search &amp; Custom Masks</h3>
             <p>
-              Filter and preview thousands of pages in milliseconds via local SQLite, with custom path templates and multi-vault support.
+              Typo-tolerant, accent-insensitive search in milliseconds, custom path templates with one-click Rename All, and multi-vault support.
             </p>
           </article>
         </div>
@@ -387,7 +489,8 @@
     <div class="container footer-inner">
       <div>Document Vault · Local AI Document Organizer for macOS</div>
       <div class="footer-links">
-        <a href="#features">Features</a>
+        <a href="#tour">Tour</a>
+        <a href="./features.html">Features</a>
         <a href="#pricing">Pricing</a>
         <a href="#releases">Releases</a>
         <a id="footer-support-link" href="mailto:support@document-vault.app?subject=Document%20Vault%20Support">Support</a>
