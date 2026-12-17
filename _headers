@@ -1,0 +1,13 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/latest.json
+  Cache-Control: public, max-age=300
+  Access-Control-Allow-Origin: *
+
+/appcast.xml
+  Cache-Control: public, max-age=300
+
+/assets/showreel/showreel.json
+  Cache-Control: public, max-age=300
