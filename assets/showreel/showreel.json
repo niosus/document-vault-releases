@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "app_version": "0.6.5",
+  "app_version": "0.6.6",
   "scenes": {
     "drop": {
       "viewport": [
@@ -78,7 +78,7 @@
           }
         }
       ],
-      "rev": "512f3eaf3e64"
+      "rev": "7a3b8ad373a0"
     },
     "reasoning": {
       "viewport": [
@@ -166,7 +166,7 @@
           }
         }
       ],
-      "rev": "75a5a0fe226d"
+      "rev": "95eb00820224"
     },
     "search": {
       "viewport": [
@@ -290,7 +290,7 @@
           }
         }
       ],
-      "rev": "623d00741aa9"
+      "rev": "5e947f055382"
     },
     "rotate": {
       "viewport": [
@@ -371,7 +371,7 @@
           }
         }
       ],
-      "rev": "52bf8471434b"
+      "rev": "c67a8261f2e1"
     },
     "rules": {
       "viewport": [
@@ -505,20 +505,20 @@
           "hold_ms": 4400,
           "focus": {
             "x": 39.15,
-            "y": 36.89,
+            "y": 37.01,
             "w": 55.22,
             "h": 19.21
           },
           "caption": "Next time, the model follows your rule",
           "point": {
             "x": 41.89,
-            "y": 47.22,
+            "y": 47.35,
             "w": 50.3,
             "h": 5.38
           }
         }
       ],
-      "rev": "f71ce0d2f528"
+      "rev": "c7094babb2b6"
     },
     "review": {
       "viewport": [
@@ -624,7 +624,7 @@
           }
         }
       ],
-      "rev": "f0b5ab47355f"
+      "rev": "dfcf0482c3bf"
     },
     "needs-check": {
       "viewport": [
@@ -744,7 +744,7 @@
           }
         }
       ],
-      "rev": "a45b1042e9fc"
+      "rev": "416e602b570e"
     },
     "label-rename": {
       "viewport": [
@@ -867,7 +867,7 @@
           }
         }
       ],
-      "rev": "737d3ac14af1"
+      "rev": "0d5ff1dd5a64"
     },
     "batch-move": {
       "viewport": [
@@ -1014,7 +1014,7 @@
           }
         }
       ],
-      "rev": "01318daa3686"
+      "rev": "fcabbac2ccb6"
     }
   }
 }
