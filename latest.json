@@ -1,24 +1,37 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-16T22:11:06Z",
+  "generated_at": "2026-12-17T07:23:31Z",
   "repo": "niosus/document-vault-releases",
   "releases_url": "https://github.com/niosus/document-vault-releases/releases",
   "appcast_url": "https://document-vault.app/appcast.xml",
   "latest": {
-    "version": "0.6.5",
-    "tag": "v0.6.5",
-    "title": "Document Vault v0.6.5",
+    "version": "0.6.6",
+    "tag": "v0.6.6",
+    "title": "Document Vault v0.6.6",
     "prerelease": false,
     "signed": true,
-    "published_at": "2026-12-16T20:18:03Z",
-    "dmg_name": "Document-Vault-0.6.5-arm64.dmg",
-    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.6.5/Document-Vault-0.6.5-arm64.dmg",
-    "size_bytes": 383017945,
-    "notes": "Document Vault v0.6.5 brings faster, accent-insensitive and typo-tolerant search, much faster vault opening, bulk **Rename All\u2026** for naming rules, Trash-safe deletes, unplugged-drive resilience, unified AI Reasoning, and reliable Mac-bound licensing.\n\n### Search & Performance\n- **Typo-tolerant, accent-insensitive search**: Searching for `Zurich` finds `Z\u00fcrich`, `Helene` finds `H\u00e9l\u00e8ne`, and `Zuerich` or `Strasse` match `Z\u00fcrich` and `Stra\u00dfe`. When nothing matches exactly, the Vault shows the closest match with a clear suggestion banner.\n- **Full-text indexed search**: Vault search now runs on a local full-text index across all alphabets and letter cases, making large-vault queries much faster.\n- **Vaults open in seconds**: Connecting or re-indexing a vault no longer renders preview images for every document up front; previews are generated on demand when you view a document.\n- **Snappier Vault list and background status**: Refreshing the Vault list only re-reads files that are new or changed, and background polling no longer walks the entire Incoming folder on the main thread.\n- **Floating \"Back to top\" button**: Scrolling down in the Vault Browser reveals a floating **Top** button that scrolls back up smoothly and lifts above the batch selection bar when items are selected.\n\n### Naming Rules & Labels\n- **Rename All after changing naming rules**: When you change the folder template, filename mask, date format, or multi-word separator, Settings checks your filed documents right away and offers **Rename All\u2026** with a grouped diff preview of every path that will change.\n- **Human-readable multi-word labels**: Labels in Settings, the Vault tag bar, filing rules, and AI suggestions stay space-separated (for example, `Greeting Cards`), while `Multi-Word Separator` applies only to folder and file names on disk.\n- **Automatic separator matching**: Scanning, filing rules, review approval, document edits, and label creation match existing labels across spaces, underscores, and hyphens without creating duplicates.\n- **Safer filenames and dates**: File and folder names are capped by byte length for long non-Latin titles, and impossible calendar dates (such as `31.02.2024`) are ignored.\n\n### Vault Safety & Reliability\n- **Deleted documents go to the Trash**: Deleting a filed Vault document or review item moves it to the macOS Trash instead of erasing it permanently. If moving to the Trash fails, the file and its index entry stay put.\n- **Survive an unplugged or moved vault**: Starting the app with an unmounted external drive shows **Vault folder not found** with **Retry** and **Choose Another Folder** instead of recreating an empty folder or losing your index.\n- **Progress bar while opening or rebuilding**: Connecting, switching, or reconstructing a large vault shows live progress (`Indexing X of Y documents\u2026`).\n- **Non-blocking background filing**: Preview rendering, file moves, page rotation, **Scan Now**, and batch actions run in the background so the window and activity banner stay responsive, and switching vaults cancels old queued items cleanly.\n- **Atomic filing and safer folder choices**: Filing a document is atomic so refreshes can't create duplicates or leave partial files behind, Vault and Incoming folders can't overlap or target system roots, and duplicate-copy approvals in Review are caught before overwriting.\n- **Resilient local index**: A busy or temporarily locked index database retries cleanly instead of wiping the review queue.\n\n### AI Reasoning & UI Polish\n- **Unified AI Reasoning**: Full Document Preview, Edit / Move, the Review stepper, and the Activity Log drawer now share the same complete AI Reasoning view, including Review Queue previews.\n- **Cleaner layout and scrollbars**: Filed & Watcher Activity expands to fill the viewport height, Settings **Labels & Sub-labels** aligns cleanly with the right column, scrollbar gutters stay steady without layout jumps, and dark-mode scrollbars no longer show a bright stripe.\n\n### Updates & Licensing\n- **Multi-version update notes**: Updating across skipped versions shows the release notes for every intermediate version in newest-first order.\n- **Resilient, Mac-bound licensing**: Transient Polar errors, timeouts, or offline periods never sign out paying customers; license checks run in the background every 14 days, and saved activations are bound to the Mac they were activated on.",
-    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.6.5"
+    "published_at": "2026-12-17T07:23:23Z",
+    "dmg_name": "Document-Vault-0.6.6-arm64.dmg",
+    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.6.6/Document-Vault-0.6.6-arm64.dmg",
+    "size_bytes": 388772780,
+    "notes": "Document Vault v0.6.6 makes scrolling through large vaults smooth and responsive, speeds up first-time thumbnail loading, and fixes the **Top** button from deep in the Vault.\n\n### Vault Scrolling & Thumbnails\n- **Reliable Back to top**: Clicking **Top** from anywhere in a large vault now brings you straight back to the first row on the first click, without stopping halfway or leaving blank space.\n- **Smooth fast scrolling**: Vault cards now load lightweight cached thumbnails asynchronously, cancel off-screen thumbnail requests while scrubbing, and defer unseen thumbnails until scrolling slows down or settles.\n- **Faster cold-cache thumbnails**: Opening an existing vault with an empty preview cache renders grid thumbnails directly at thumbnail size instead of generating full-resolution page PNGs up front.",
+    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.6.6"
   },
   "prerelease": null,
   "history": [
+    {
+      "version": "0.6.6",
+      "tag": "v0.6.6",
+      "title": "Document Vault v0.6.6",
+      "prerelease": false,
+      "signed": true,
+      "published_at": "2026-12-17T07:23:23Z",
+      "dmg_name": "Document-Vault-0.6.6-arm64.dmg",
+      "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.6.6/Document-Vault-0.6.6-arm64.dmg",
+      "size_bytes": 388772780,
+      "notes": "Document Vault v0.6.6 makes scrolling through large vaults smooth and responsive, speeds up first-time thumbnail loading, and fixes the **Top** button from deep in the Vault.\n\n### Vault Scrolling & Thumbnails\n- **Reliable Back to top**: Clicking **Top** from anywhere in a large vault now brings you straight back to the first row on the first click, without stopping halfway or leaving blank space.\n- **Smooth fast scrolling**: Vault cards now load lightweight cached thumbnails asynchronously, cancel off-screen thumbnail requests while scrubbing, and defer unseen thumbnails until scrolling slows down or settles.\n- **Faster cold-cache thumbnails**: Opening an existing vault with an empty preview cache renders grid thumbnails directly at thumbnail size instead of generating full-resolution page PNGs up front.",
+      "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.6.6"
+    },
     {
       "version": "0.6.5",
       "tag": "v0.6.5",
