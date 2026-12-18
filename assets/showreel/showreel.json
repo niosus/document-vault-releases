@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "app_version": "0.6.6",
+  "app_version": "0.6.7",
   "scenes": {
     "drop": {
       "viewport": [
@@ -78,7 +78,7 @@
           }
         }
       ],
-      "rev": "7a3b8ad373a0"
+      "rev": "6aeed2bd7e64"
     },
     "reasoning": {
       "viewport": [
@@ -166,7 +166,7 @@
           }
         }
       ],
-      "rev": "95eb00820224"
+      "rev": "c6aa7d1f4430"
     },
     "search": {
       "viewport": [
@@ -290,7 +290,7 @@
           }
         }
       ],
-      "rev": "5e947f055382"
+      "rev": "6127275cf292"
     },
     "rotate": {
       "viewport": [
@@ -371,7 +371,7 @@
           }
         }
       ],
-      "rev": "c67a8261f2e1"
+      "rev": "a8d02f71ad37"
     },
     "rules": {
       "viewport": [
@@ -518,7 +518,7 @@
           }
         }
       ],
-      "rev": "c7094babb2b6"
+      "rev": "9256dc8d8340"
     },
     "review": {
       "viewport": [
@@ -624,7 +624,7 @@
           }
         }
       ],
-      "rev": "dfcf0482c3bf"
+      "rev": "98c8972c07c9"
     },
     "needs-check": {
       "viewport": [
@@ -744,7 +744,7 @@
           }
         }
       ],
-      "rev": "416e602b570e"
+      "rev": "6f8c6cdeea81"
     },
     "label-rename": {
       "viewport": [
@@ -867,7 +867,7 @@
           }
         }
       ],
-      "rev": "0d5ff1dd5a64"
+      "rev": "92d2589e6f3a"
     },
     "batch-move": {
       "viewport": [
@@ -1014,7 +1014,7 @@
           }
         }
       ],
-      "rev": "fcabbac2ccb6"
+      "rev": "a5d6b9eff7e1"
     }
   }
 }
