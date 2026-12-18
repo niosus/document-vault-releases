@@ -1,24 +1,37 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-17T14:06:40Z",
+  "generated_at": "2026-12-18T13:30:51Z",
   "repo": "niosus/document-vault-releases",
   "releases_url": "https://github.com/niosus/document-vault-releases/releases",
   "appcast_url": "https://document-vault.app/appcast.xml",
   "latest": {
-    "version": "0.6.6",
-    "tag": "v0.6.6",
-    "title": "Document Vault v0.6.6",
+    "version": "0.6.7",
+    "tag": "v0.6.7",
+    "title": "Document Vault v0.6.7",
     "prerelease": false,
     "signed": true,
-    "published_at": "2026-12-17T07:23:23Z",
-    "dmg_name": "Document-Vault-0.6.6-arm64.dmg",
-    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.6.6/Document-Vault-0.6.6-arm64.dmg",
-    "size_bytes": 388772780,
-    "notes": "Document Vault v0.6.6 makes scrolling through large vaults smooth and responsive, speeds up first-time thumbnail loading, and fixes the **Top** button from deep in the Vault.\n\n### Vault Scrolling & Thumbnails\n- **Reliable Back to top**: Clicking **Top** from anywhere in a large vault now brings you straight back to the first row on the first click, without stopping halfway or leaving blank space.\n- **Smooth fast scrolling**: Vault cards now load lightweight cached thumbnails asynchronously, cancel off-screen thumbnail requests while scrubbing, and defer unseen thumbnails until scrolling slows down or settles.\n- **Faster cold-cache thumbnails**: Opening an existing vault with an empty preview cache renders grid thumbnails directly at thumbnail size instead of generating full-resolution page PNGs up front.",
-    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.6.6"
+    "published_at": "2026-12-18T13:30:39Z",
+    "dmg_name": "Document-Vault-0.6.7-arm64.dmg",
+    "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.6.7/Document-Vault-0.6.7-arm64.dmg",
+    "size_bytes": 383968100,
+    "notes": "Document Vault v0.6.7 keeps header and drop-hint pills consistently right-aligned on narrower windows.\n\n### UI & Layout Polish\n- **Right-aligned wrapped header pills**: When the window narrows and the topbar control pills wrap onto one or more new lines, every row now stays aligned to the right edge instead of jumping to the left.\n- **Consistent drop-hint pill alignment**: The \"Drop files anywhere to queue \u00b7 Click to browse\" pill in the tabs bar now stays right-aligned when it wraps onto a second line on narrower windows.",
+    "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.6.7"
   },
   "prerelease": null,
   "history": [
+    {
+      "version": "0.6.7",
+      "tag": "v0.6.7",
+      "title": "Document Vault v0.6.7",
+      "prerelease": false,
+      "signed": true,
+      "published_at": "2026-12-18T13:30:39Z",
+      "dmg_name": "Document-Vault-0.6.7-arm64.dmg",
+      "dmg_url": "https://github.com/niosus/document-vault-releases/releases/download/v0.6.7/Document-Vault-0.6.7-arm64.dmg",
+      "size_bytes": 383968100,
+      "notes": "Document Vault v0.6.7 keeps header and drop-hint pills consistently right-aligned on narrower windows.\n\n### UI & Layout Polish\n- **Right-aligned wrapped header pills**: When the window narrows and the topbar control pills wrap onto one or more new lines, every row now stays aligned to the right edge instead of jumping to the left.\n- **Consistent drop-hint pill alignment**: The \"Drop files anywhere to queue \u00b7 Click to browse\" pill in the tabs bar now stays right-aligned when it wraps onto a second line on narrower windows.",
+      "release_url": "https://github.com/niosus/document-vault-releases/releases/tag/v0.6.7"
+    },
     {
       "version": "0.6.6",
       "tag": "v0.6.6",

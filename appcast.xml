@@ -3,6 +3,157 @@
   <channel>
     <title>Document Vault</title>
     <item>
+      <title>Version 0.6.7</title>
+      <pubDate>Fri, 18 Dec 2026 13:28:18 +0000</pubDate>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description>&lt;style&gt;
+.dv-release { margin-bottom: 14px; }
+.dv-release ~ .dv-release { border-top: 1px solid rgba(128, 128, 128, 0.25); padding-top: 12px; }
+.dv-release-heading { margin: 0 0 6px 0; font-size: 1.15em; }
+.dv-release-marker { display: none; }
+.sparkle-installed-version,
+.sparkle-installed-version ~ .dv-release { display: none; }
+&lt;/style&gt;
+&lt;section class="dv-release" data-sparkle-version="0.6.7"&gt;
+&lt;h2 class="dv-release-heading"&gt;Version 0.6.7&lt;/h2&gt;
+&lt;p&gt;Document Vault v0.6.7 keeps header and drop-hint pills consistently right-aligned on narrower windows.&lt;/p&gt;
+&lt;h3&gt;UI &amp;amp; Layout Polish&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Right-aligned wrapped header pills&lt;/strong&gt;: When the window narrows and the topbar control pills wrap onto one or more new lines, every row now stays aligned to the right edge instead of jumping to the left.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Consistent drop-hint pill alignment&lt;/strong&gt;: The &amp;quot;Drop files anywhere to queue · Click to browse&amp;quot; pill in the tabs bar now stays right-aligned when it wraps onto a second line on narrower windows.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section class="dv-release" data-sparkle-version="0.6.6"&gt;
+&lt;h2 class="dv-release-heading"&gt;Version 0.6.6&lt;/h2&gt;
+&lt;p&gt;Document Vault v0.6.6 makes scrolling through large vaults smooth and responsive, speeds up first-time thumbnail loading, and fixes the &lt;strong&gt;Top&lt;/strong&gt; button from deep in the Vault.&lt;/p&gt;
+&lt;h3&gt;Vault Scrolling &amp;amp; Thumbnails&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Reliable Back to top&lt;/strong&gt;: Clicking &lt;strong&gt;Top&lt;/strong&gt; from anywhere in a large vault now brings you straight back to the first row on the first click, without stopping halfway or leaving blank space.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Smooth fast scrolling&lt;/strong&gt;: Vault cards now load lightweight cached thumbnails asynchronously, cancel off-screen thumbnail requests while scrubbing, and defer unseen thumbnails until scrolling slows down or settles.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Faster cold-cache thumbnails&lt;/strong&gt;: Opening an existing vault with an empty preview cache renders grid thumbnails directly at thumbnail size instead of generating full-resolution page PNGs up front.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section class="dv-release" data-sparkle-version="0.6.5"&gt;
+&lt;h2 class="dv-release-heading"&gt;Version 0.6.5&lt;/h2&gt;
+&lt;p&gt;Document Vault v0.6.5 brings faster, accent-insensitive and typo-tolerant search, much faster vault opening, bulk &lt;strong&gt;Rename All…&lt;/strong&gt; for naming rules, Trash-safe deletes, unplugged-drive resilience, unified AI Reasoning, and reliable Mac-bound licensing.&lt;/p&gt;
+&lt;h3&gt;Search &amp;amp; Performance&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Typo-tolerant, accent-insensitive search&lt;/strong&gt;: Searching for &lt;code&gt;Zurich&lt;/code&gt; finds &lt;code&gt;Zürich&lt;/code&gt;, &lt;code&gt;Helene&lt;/code&gt; finds &lt;code&gt;Hélène&lt;/code&gt;, and &lt;code&gt;Zuerich&lt;/code&gt; or &lt;code&gt;Strasse&lt;/code&gt; match &lt;code&gt;Zürich&lt;/code&gt; and &lt;code&gt;Straße&lt;/code&gt;. When nothing matches exactly, the Vault shows the closest match with a clear suggestion banner.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Full-text indexed search&lt;/strong&gt;: Vault search now runs on a local full-text index across all alphabets and letter cases, making large-vault queries much faster.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Vaults open in seconds&lt;/strong&gt;: Connecting or re-indexing a vault no longer renders preview images for every document up front; previews are generated on demand when you view a document.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Snappier Vault list and background status&lt;/strong&gt;: Refreshing the Vault list only re-reads files that are new or changed, and background polling no longer walks the entire Incoming folder on the main thread.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Floating &amp;quot;Back to top&amp;quot; button&lt;/strong&gt;: Scrolling down in the Vault Browser reveals a floating &lt;strong&gt;Top&lt;/strong&gt; button that scrolls back up smoothly and lifts above the batch selection bar when items are selected.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Naming Rules &amp;amp; Labels&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Rename All after changing naming rules&lt;/strong&gt;: When you change the folder template, filename mask, date format, or multi-word separator, Settings checks your filed documents right away and offers &lt;strong&gt;Rename All…&lt;/strong&gt; with a grouped diff preview of every path that will change.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Human-readable multi-word labels&lt;/strong&gt;: Labels in Settings, the Vault tag bar, filing rules, and AI suggestions stay space-separated (for example, &lt;code&gt;Greeting Cards&lt;/code&gt;), while &lt;code&gt;Multi-Word Separator&lt;/code&gt; applies only to folder and file names on disk.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Automatic separator matching&lt;/strong&gt;: Scanning, filing rules, review approval, document edits, and label creation match existing labels across spaces, underscores, and hyphens without creating duplicates.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Safer filenames and dates&lt;/strong&gt;: File and folder names are capped by byte length for long non-Latin titles, and impossible calendar dates (such as &lt;code&gt;31.02.2024&lt;/code&gt;) are ignored.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Vault Safety &amp;amp; Reliability&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Deleted documents go to the Trash&lt;/strong&gt;: Deleting a filed Vault document or review item moves it to the macOS Trash instead of erasing it permanently. If moving to the Trash fails, the file and its index entry stay put.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Survive an unplugged or moved vault&lt;/strong&gt;: Starting the app with an unmounted external drive shows &lt;strong&gt;Vault folder not found&lt;/strong&gt; with &lt;strong&gt;Retry&lt;/strong&gt; and &lt;strong&gt;Choose Another Folder&lt;/strong&gt; instead of recreating an empty folder or losing your index.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Progress bar while opening or rebuilding&lt;/strong&gt;: Connecting, switching, or reconstructing a large vault shows live progress (&lt;code&gt;Indexing X of Y documents…&lt;/code&gt;).&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Non-blocking background filing&lt;/strong&gt;: Preview rendering, file moves, page rotation, &lt;strong&gt;Scan Now&lt;/strong&gt;, and batch actions run in the background so the window and activity banner stay responsive, and switching vaults cancels old queued items cleanly.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Atomic filing and safer folder choices&lt;/strong&gt;: Filing a document is atomic so refreshes can&amp;#x27;t create duplicates or leave partial files behind, Vault and Incoming folders can&amp;#x27;t overlap or target system roots, and duplicate-copy approvals in Review are caught before overwriting.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Resilient local index&lt;/strong&gt;: A busy or temporarily locked index database retries cleanly instead of wiping the review queue.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;AI Reasoning &amp;amp; UI Polish&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Unified AI Reasoning&lt;/strong&gt;: Full Document Preview, Edit / Move, the Review stepper, and the Activity Log drawer now share the same complete AI Reasoning view, including Review Queue previews.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Cleaner layout and scrollbars&lt;/strong&gt;: Filed &amp;amp; Watcher Activity expands to fill the viewport height, Settings &lt;strong&gt;Labels &amp;amp; Sub-labels&lt;/strong&gt; aligns cleanly with the right column, scrollbar gutters stay steady without layout jumps, and dark-mode scrollbars no longer show a bright stripe.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Updates &amp;amp; Licensing&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Multi-version update notes&lt;/strong&gt;: Updating across skipped versions shows the release notes for every intermediate version in newest-first order.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Resilient, Mac-bound licensing&lt;/strong&gt;: Transient Polar errors, timeouts, or offline periods never sign out paying customers; license checks run in the background every 14 days, and saved activations are bound to the Mac they were activated on.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section class="dv-release" data-sparkle-version="0.4.7"&gt;
+&lt;h2 class="dv-release-heading"&gt;Version 0.4.7&lt;/h2&gt;
+&lt;p&gt;Document Vault v0.4.7 hardens the local server against other websites, makes renames, label changes and batch moves reliable, and adds an always-visible Activity pill and in-app update reminders.&lt;/p&gt;
+&lt;h3&gt;Security&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Other websites can no longer reach your vault&lt;/strong&gt;: The local server now refuses requests from other sites open in your browser, closing paths that could have let a malicious page read your documents or drop files into Incoming. Only Document Vault&amp;#x27;s own page can talk to it.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Safer folder picker fallback&lt;/strong&gt;: The backup folder picker no longer builds its AppleScript from the dialog text, closing a way to run arbitrary commands.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Labels, File Names &amp;amp; Moves&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Label renames and deletes now stick&lt;/strong&gt;: Renaming or removing a label always moves its documents to the new folder (or to Other), so the old label no longer comes back after a re-scan.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Stable file names on re-save&lt;/strong&gt;: Saving a document like &lt;code&gt;Invoice (2).pdf&lt;/code&gt; without changes no longer flips it between &lt;code&gt;(2)&lt;/code&gt; and &lt;code&gt;(3)&lt;/code&gt;.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Capitalization changes apply on disk&lt;/strong&gt;: Changing only the case of a title or label (&lt;code&gt;finance&lt;/code&gt; → &lt;code&gt;Finance&lt;/code&gt;) now renames the file or folder itself, and documents are no longer listed twice after a folder&amp;#x27;s case changes.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Exact label filters&lt;/strong&gt;: Filtering by a label shows exactly the documents counted next to it in the sidebar, without pulling in same-named sublabels.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Reliable batch Move / Tag and delete&lt;/strong&gt;: Moving or deleting several documents no longer shows a &amp;quot;loadVaultDocuments is not defined&amp;quot; error, drop or duplicate documents in synced cloud folders, or freeze the app. If a move fails, the message names the document and the reason.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Activity &amp;amp; Review&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Permanent Activity pill&lt;/strong&gt;: The topbar always shows an Activity pill that opens the activity panel, with a colored summary of the last batch (&amp;quot;12 done&amp;quot;, &amp;quot;3 to review&amp;quot;, &amp;quot;11 stopped&amp;quot;).&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Recent activity at a glance&lt;/strong&gt;: When nothing is processing, the panel shows the watcher status, last scan time and your five most recent events, and it closes when you click elsewhere.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Honest batch results&lt;/strong&gt;: Finished batches report stopped and failed files separately instead of counting them as processed.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Review preview shows the right document&lt;/strong&gt;: Opening the preview of a scan waiting for review no longer shows a different, previously cached document.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Updates&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Gentle update reminders&lt;/strong&gt;: When a new version is available, a blue dot appears on the menu bar icon, the menu shows &amp;quot;Update Available&amp;quot;, and an &amp;quot;Update&amp;quot; pill appears next to the version in the app. Update windows now open in front of other windows.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section class="dv-release" data-sparkle-version="0.4.1"&gt;
+&lt;h2 class="dv-release-heading"&gt;Version 0.4.1&lt;/h2&gt;
+&lt;p&gt;Document Vault v0.4.1 fixes the topbar vision model popover when a model is active in memory and updates licensing and website copy to reflect lifetime updates.&lt;/p&gt;
+&lt;h3&gt;Fixes &amp;amp; Licensing Polish&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Topbar vision model popover&lt;/strong&gt;: Fixed a bug where clicking the status pill while a model was loaded in unified memory opened a blank popover instead of showing model status, memory unload countdown, and quick actions.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Lifetime updates &amp;amp; clearer plan copy&lt;/strong&gt;: Starter and Personal licenses now include all future updates, paired with simpler Business contact wording and cleaner local-currency messaging in the upgrade modal and on &lt;code&gt;document-vault.app&lt;/code&gt;.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Interactive demo polish&lt;/strong&gt;: Stopped simulated scans cleanly once the pending counter reaches zero and refined layout and release metadata on the product website.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section class="dv-release" data-sparkle-version="0.3.21"&gt;
+&lt;h2 class="dv-release-heading"&gt;Version 0.3.21&lt;/h2&gt;
+&lt;p&gt;Document Vault v0.3.21 introduces a streamlined Action Needed review stepper, smarter fallback category reasoning, AI-guided filing rules, virtualized Vault scrolling for large archives, and cleaner Undated folder organization.&lt;/p&gt;
+&lt;h3&gt;Faster Review &amp;amp; Verification&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Unified Action Needed stepper&lt;/strong&gt;: Walk through pending scans and flagged documents in one focused &lt;strong&gt;Review &amp;amp; Verify&lt;/strong&gt; modal with keyboard shortcuts, 1-click &lt;strong&gt;Confirm &amp;amp; Verify&lt;/strong&gt; / &lt;strong&gt;Approve &amp;amp; File&lt;/strong&gt;, and &lt;strong&gt;Mark All Verified…&lt;/strong&gt;—collapsing cleanly to an &lt;strong&gt;All clear&lt;/strong&gt; bar when nothing needs attention.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;In-place custom labels &amp;amp; viewer return&lt;/strong&gt;: Enter a &lt;strong&gt;+ Custom label…&lt;/strong&gt; directly inside Action Needed and Document Edit modals, apply AI-suggested labels with one click, and return seamlessly to your active review modal when closing the full document viewer.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Undated folders &amp;amp; 1-click migration&lt;/strong&gt;: Undated documents now file under &lt;code&gt;Undated&lt;/code&gt; instead of &lt;code&gt;Unknown Year&lt;/code&gt;, with a 1-click &lt;strong&gt;Migrate to Undated&lt;/strong&gt; action for existing vaults and preserved verification state for intentionally undated files.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Smarter AI Categorization &amp;amp; Rules&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;“Other” fallback reasoning&lt;/strong&gt;: When a scan initially classifies as &lt;code&gt;Other&lt;/code&gt;, a dedicated second-pass check re-evaluates whether an existing category or suggested new label fits better, temporarily escalating reasoning when needed.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Plain-English AI filing rules&lt;/strong&gt;: Replace fragile keyword matching with multi-line natural-language filing rules and a live AI prompt preview, while normalizing suggested folder labels to Title Case.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Smoother Performance &amp;amp; Polish&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Virtualized Vault grid scrolling&lt;/strong&gt;: Row-virtualized grid rendering keeps scrolling crisp and responsive across thousands of archived documents.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Engineered in Switzerland &amp;amp; website updates&lt;/strong&gt;: Added an &lt;strong&gt;Engineered in Switzerland&lt;/strong&gt; badge to the app and website footers, alongside cleaner release notes and release-synced live demos on &lt;code&gt;document-vault.app&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section class="dv-release" data-sparkle-version="0.3.14"&gt;
+&lt;h2 class="dv-release-heading"&gt;Version 0.3.14&lt;/h2&gt;
+&lt;p&gt;Document Vault v0.3.14 is a signed, notarized Apple Silicon release that turns messy PDFs and photo scans into a clean, searchable Finder archive—100% locally on your Mac.&lt;/p&gt;
+&lt;h3&gt;On-Device AI Filing&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Local MLX Vision models&lt;/strong&gt;: Run Gemma 4 models (E2B to 26B-A4B) tuned to your Mac&amp;#x27;s unified memory, with automatic idle unloading when you&amp;#x27;re done.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Progressive multi-page scanning&lt;/strong&gt;: Extracts dates and clean titles across multi-page PDFs with grounded reliability checks, auto-rotation, and a Review Queue when anything looks uncertain.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Suggested labels without blocking&lt;/strong&gt;: Review, rename, or promote AI-suggested labels in a non-blocking bar and Bundle Inspector.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Plain Finder Folders &amp;amp; Instant Search&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Disk-first Finder archive&lt;/strong&gt;: Organize documents into plain Finder folders with hierarchical labels (&lt;code&gt;Parent/Sub-label&lt;/code&gt;) and customizable filename/path templates.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Vault-portable filing rules&lt;/strong&gt;: Create deterministic keyword rules and custom AI instructions stored right inside your vault folder.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Instant local search &amp;amp; multi-vault&lt;/strong&gt;: Filter and preview thousands of pages in milliseconds, switch between vaults, and batch-reclassify or edit existing files.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Native macOS Experience&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Signed, notarized &amp;amp; auto-updating&lt;/strong&gt;: Launches cleanly with Gatekeeper and receives seamless in-app updates via Sparkle 2.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Drop intake &amp;amp; folder watcher&lt;/strong&gt;: Drag and drop files directly onto the window or watch your scanner&amp;#x27;s Incoming folder automatically.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Free 30-document trial&lt;/strong&gt;: Process up to 30 documents free (deleting a document frees its slot; pre-existing Finder files stay unlimited), with light and dark themes.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/section&gt;</description>
+      <enclosure url="https://github.com/niosus/document-vault-releases/releases/download/v0.6.7/Document-Vault-0.6.7-arm64.dmg" sparkle:version="0.6.7" sparkle:shortVersionString="0.6.7" length="383968100" type="application/octet-stream" sparkle:edSignature="4XfpTRQW5sO7j34v6O+y238Mr82hjPEaXmXOab/SMjgHsUwx/rkmjSCt2mtKSNp98cIlGqqtKE61vg7r7kTJDQ==" />
+    </item>
+    <item>
       <title>Version 0.6.6</title>
       <pubDate>Thu, 17 Dec 2026 07:22:28 +0000</pubDate>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
